@@ -277,10 +277,13 @@ uint8_t ds2431_last_command_ok(void);
  * @param[in] len Bytes to read, 1 .. DS2431_READ_PASS; addr + len must not
  *                exceed DS2431_EEPROM_SIZE
  * @note Issues a Read Memory (0xF0) command from addr. Result validity:
- *       check ds2431_last_command_ok() after the poll reports 1. Out-of-range
- *       requests are ignored. Large regions are read in repeated passes.
+ *       check ds2431_last_command_ok() after the poll reports 1. Large regions
+ *       are read in repeated passes.
+ * @return 1 if the read was scheduled, 0 if it was rejected (NULL dst, len or
+ *         address out of range, the driver is busy, or a search owns the timer);
+ *         a 1 return means "started", not "succeeded"
  */
-void ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
+uint8_t ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
 
 /**
  * @brief Advance the non-blocking Read Memory operation
@@ -330,8 +333,11 @@ uint8_t ds2431_write_scratchpad_poll(void);
  *       success flag on any mismatch (ds2431_last_command_ok() reports 0).
  *       Without a pending write there is nothing to compare against, so the
  *       frame is returned with the flag set from presence.
+ * @return 1 if the read was scheduled, 0 if it was rejected (NULL buf, the
+ *         driver is busy, or a search owns the timer); a 1 return means
+ *         "started", not "succeeded"
  */
-void ds2431_read_scratchpad(uint8_t* buf);
+uint8_t ds2431_read_scratchpad(uint8_t* buf);
 
 /**
  * @brief Advance the non-blocking scratchpad frame read

@@ -300,6 +300,17 @@ uint8_t ds18b20_set_resolution_poll(void);
 uint8_t ds18b20_get_resolution(void);
 
 /**
+ * @brief Whether the last finished resolution change actually took effect
+ * @return 1 when the last change completed and the config write reached a
+ *         device; 0 while a change is running, before any change, or when the
+ *         last change was aborted (for example, no presence pulse)
+ * @note Meaningful after ds18b20_set_resolution_poll() has returned 1. Use it
+ *       to distinguish "finished with the new resolution" from "aborted and
+ *       the old resolution is still in place".
+ */
+uint8_t ds18b20_set_resolution_applied(void);
+
+/**
  * @}
  */
 
@@ -359,10 +370,14 @@ uint8_t ds18b20_set_alarm_thresholds_poll(void);
  * @brief Read the 9-byte scratchpad (raw; includes TH, TL and the CRC)
  * @param[in,out] buf Buffer for the 9 scratchpad bytes (byte 0 = temp LSB,
  *                    bytes 2/3 = TH/TL, byte 8 = CRC); written on success
+ * @return 1 if the read was scheduled, 0 if it was rejected (NULL buf, the
+ *         driver is busy, or the device search owns the timer)
  * @note Result validity: check ds18b20_last_command_ok() or the CRC over the
  *       8 leading bytes (buf[8] == ds18b20_crc8(buf, 8)).
+ * @note A 1 return means "started", not "succeeded": the outcome is reported
+ *       by ds18b20_read_scratchpad_poll() and ds18b20_last_command_ok().
  */
-void ds18b20_read_scratchpad(uint8_t* buf);
+uint8_t ds18b20_read_scratchpad(uint8_t* buf);
 
 /**
  * @brief Advance the non-blocking raw scratchpad read

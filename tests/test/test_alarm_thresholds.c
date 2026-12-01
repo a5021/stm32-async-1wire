@@ -194,6 +194,21 @@ static void make_scratchpad(uint8_t* sd, uint8_t th, uint8_t tl, uint8_t cfg) {
     sd[8] = ds18b20_crc8(sd, 8);
 }
 
+void test_scratchpad_raw_read_returns_status(void) {
+    uint8_t want[9];
+    uint8_t got[9];
+    make_scratchpad(want, 0x4B, 0x46, 0x7F);
+
+    TEST_ASSERT_EQUAL_UINT8(0, ds18b20_read_scratchpad(0)); /* NULL buffer */
+
+    set_read_bytes(want, 9);
+    hw_set_capture_source(th_capture_present);
+    TEST_ASSERT_EQUAL_UINT8(1, ds18b20_read_scratchpad(got));
+    TEST_ASSERT_EQUAL_UINT8(0, ds18b20_read_scratchpad(got)); /* busy */
+    drive_txn(ds18b20_read_scratchpad_poll);
+    TEST_ASSERT_EQUAL_UINT8(1, ds18b20_last_command_ok());
+}
+
 void test_scratchpad_raw_read_returns_all_nine_bytes(void) {
     uint8_t want[9];
     uint8_t got[9];
@@ -293,6 +308,7 @@ void run_test_alarm_thresholds(void) {
     TEST_RUN(test_thresholds_skip_rom_feed_release);
     TEST_RUN(test_thresholds_match_rom_feed_release);
     TEST_RUN(test_scratchpad_raw_read_returns_all_nine_bytes);
+    TEST_RUN(test_scratchpad_raw_read_returns_status);
     TEST_RUN(test_scratchpad_raw_read_derives_resolution);
     TEST_RUN(test_scratchpad_raw_read_bad_crc_keeps_resolution);
     TEST_RUN(test_thresholds_no_presence_aborts);

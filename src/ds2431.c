@@ -116,21 +116,24 @@ void ds2431_select(const uint8_t* rom) {
  * @param[in,out] dst Buffer for the read data; written on success
  * @param[in] addr Start address in EEPROM (0 .. DS2431_EEPROM_SIZE - 1)
  * @param[in] len Bytes to read, 1 .. DS2431_READ_PASS
- * @note Out-of-range requests are ignored.
+ * @return 1 if the read was scheduled, 0 if it was rejected (NULL dst, len or
+ *         address out of range, the driver is busy, or a search owns the timer)
+ * @note A 1 return means "started", not "succeeded": the outcome is reported
+ *       by ds2431_read_memory_poll().
  */
-void ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len) {
+uint8_t ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len) {
     if (dst == 0) {
-        return;
+        return 0;
     }
     if (len < 1u || len > DS2431_READ_PASS || addr >= DS2431_EEPROM_SIZE ||
         (uint16_t)addr + len > DS2431_EEPROM_SIZE) {
-        return;
+        return 0;
     }
     ctx.addr_lo = (uint8_t)(addr & 0xffu);
     ctx.addr_hi = (uint8_t)(addr >> 8);
     ctx.len = len;
     ctx.plen = 0;
-    ds2431_start(&ctx, DS2431_READ_MEMORY, dst);
+    return ds2431_start(&ctx, DS2431_READ_MEMORY, dst);
 }
 
 /**
@@ -202,15 +205,20 @@ uint8_t ds2431_write_scratchpad_poll(void) { return ds2431_poll(&ctx); }
  *       verifies the CRC over the (E[2:0] - T[2:0] + 1) bytes the device
  *       actually transmitted; the valid window is copied to @p buf and the
  *       remaining bytes up to DS2431_SCRATCH_FRAME are zeroed.
+ * @return 1 if the read was scheduled, 0 if it was rejected (NULL buf, the
+ *         driver is busy, or a search owns the timer)
  */
-void ds2431_read_scratchpad(uint8_t* buf) {
+uint8_t ds2431_read_scratchpad(uint8_t* buf) {
     if (buf == 0) {
-        return;
+        return 0;
     }
     ctx.len = DS2431_SCRATCH_FRAME_CRC;
     ctx.plen = 0;
-    ds2431_start(&ctx, DS2431_READ_SCRATCHPAD, buf);
+    if (!ds2431_start(&ctx, DS2431_READ_SCRATCHPAD, buf)) {
+        return 0;
+    }
     ctx.flags |= DS2431_FLAG_ECHO;
+    return 1;
 }
 
 /**

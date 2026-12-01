@@ -19,6 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Read starts report whether they were accepted, and a finished resolution
+  change reports whether it was applied.** `ds18b20_read_scratchpad()`,
+  `ds2431_read_memory()` and `ds2431_read_scratchpad()` now return 1 when the
+  operation was scheduled and 0 when it was rejected (NULL buffer, out-of-range
+  request, busy driver or a running search), matching
+  `ds2431_write_scratchpad()`. The return describes the start, not the result:
+  poll and `*_last_command_ok()` still report the outcome, and callers that
+  ignore the value compile unchanged. `ds18b20_set_resolution_poll()` returns
+  1 for both a completed config write and a change aborted by a missing
+  presence pulse; the new `ds18b20_set_resolution_applied()` returns 1 only in
+  the first case, so the caller no longer has to snapshot and compare
+  `ds18b20_get_resolution()`.
+
 - **Scan rounds now require an explicit start request.**
   `ds18b20_scan_start()` only arms scan mode; call
   `ds18b20_start_measure()` for every simultaneous-conversion round.

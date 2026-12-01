@@ -281,7 +281,7 @@ void     ds18b20_read_rom(uint8_t *rom);
 uint8_t  ds18b20_read_rom_poll(void);
 void     ds18b20_set_alarm_thresholds(uint8_t th, uint8_t tl);
 uint8_t  ds18b20_set_alarm_thresholds_poll(void);
-void     ds18b20_read_scratchpad(uint8_t *buf);
+uint8_t  ds18b20_read_scratchpad(uint8_t *buf);
 uint8_t  ds18b20_read_scratchpad_poll(void);
 void     ds18b20_copy_scratchpad(void);
 uint8_t  ds18b20_copy_scratchpad_poll(void);
@@ -300,7 +300,9 @@ uint8_t  ds18b20_last_command_ok(void);
   ignored mid-cycle, while a device search, an
   alarm search or a resolution change owns the timer, or while another command
   transaction is still running. Result buffers must stay valid until the
-  transaction finishes.
+  transaction finishes. The start function returns 1 when the transaction was
+  scheduled and 0 when the request was rejected; the poll and
+  `ds18b20_last_command_ok()` still report the outcome.
 - With a device selected via `ds18b20_select()`, the command is preceded by
   Match ROM (0x55) + device ROM so only that device responds; without a
   selection it broadcasts via Skip ROM (0xCC). `ds18b20_read_rom()` is always
@@ -592,6 +594,7 @@ cycle count, E = total error count.
 ```c
 void ds18b20_set_resolution(uint8_t bits);
 uint8_t ds18b20_set_resolution_poll(void);
+uint8_t ds18b20_set_resolution_applied(void);
 uint8_t ds18b20_get_resolution(void);
 ```
 
@@ -610,6 +613,10 @@ non-blocking and without interrupts, mirroring the device search state machine:
   then call `ds18b20_start_measure()` for the next cycle. That measurement waits
   exactly as long as
   the new resolution requires (e.g. 93.75 ms at 9-bit instead of 750 ms).
+- `ds18b20_set_resolution_applied()`, meaningful once the poll has returned 1,
+  reports whether the change really took effect: 0 means the change was
+  aborted (for example, no presence pulse) and the previous resolution is
+  still in use. The poll alone returns 1 for both cases.
 - `ds18b20_get_resolution()` returns the current resolution. It is updated by a
   successful resolution change and auto-derived from every valid scratchpad
   read (byte 4, R1/R0), so it also tracks a resolution changed externally.
@@ -670,18 +677,23 @@ uint8_t ds2431_last_command_ok(void);
   returned the device's 0xAA completion pattern.
 
 ```c
-void    ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
+uint8_t ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
 uint8_t ds2431_read_memory_poll(void);
 uint8_t ds2431_write_scratchpad(uint16_t addr, const uint8_t* data, uint8_t len);
 uint8_t ds2431_write_scratchpad_poll(void);
-void    ds2431_read_scratchpad(uint8_t* buf);
+uint8_t ds2431_read_scratchpad(uint8_t* buf);
 uint8_t ds2431_read_scratchpad_poll(void);
 void    ds2431_copy_scratchpad(void);
 uint8_t ds2431_copy_scratchpad_poll(void);
 ```
 
 Each operation is a non-blocking state machine: start it, then poll `*_poll()`
-from the main loop until it returns 1. Read Memory (0xF0) reads 1-8 bytes;
+from the main loop until it returns 1. `ds2431_read_memory()`,
+`ds2431_read_scratchpad()` and `ds2431_write_scratchpad()` return 1 when the
+operation was scheduled and 0 when the request was rejected (NULL buffer,
+out-of-range address or length, the driver is busy, or a search owns the
+timer); poll and `ds2431_last_command_ok()` report the outcome. Read Memory
+(0xF0) reads 1-8 bytes;
 Write Scratchpad (0x0F) fills the 8-byte page-aligned block, Read Scratchpad
 (0xAA) reads it back plus the TA/ES echo and verifies the data against the
 payload that was written, and Copy Scratchpad (0x55) programs the EEPROM page,

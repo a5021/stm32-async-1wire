@@ -270,11 +270,11 @@ void test_read_memory_no_presence_aborts(void) {
 void test_read_memory_out_of_range_ignored(void) {
     uint8_t buf[8] = {0};
     hw_set_capture_source(de_capture_present);
-    ds2431_read_memory(buf, 0x00, 9); /* len > DS2431_READ_PASS */
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(buf, 0x00, 9)); /* len > DS2431_READ_PASS */
     drive(ds2431_read_memory_poll);
     TEST_ASSERT_EQUAL_UINT8(0, hw_ccr3_feed_log()->count);
 
-    ds2431_read_memory(buf, 0x7F, 2); /* addr + len > EEPROM_SIZE */
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(buf, 0x7F, 2)); /* addr + len > EEPROM_SIZE */
     drive(ds2431_read_memory_poll);
     TEST_ASSERT_EQUAL_UINT8(0, hw_ccr3_feed_log()->count);
 }
@@ -392,16 +392,34 @@ void test_write_scratchpad_misaligned_rejected(void) {
 
 void test_read_memory_null_buffer_ignored(void) {
     hw_set_capture_source(de_capture_present);
-    ds2431_read_memory(0, 0x00, 8);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(0, 0x00, 8));
     /* Nothing scheduled: the timer stays idle and poll reports finished. */
     TEST_ASSERT_EQUAL_UINT8(0, mock_tim1.CR1 & TIM_CR1_CEN);
     TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_memory_poll());
 }
 
 void test_read_scratchpad_null_buffer_ignored(void) {
-    ds2431_read_scratchpad(0);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_scratchpad(0));
     TEST_ASSERT_EQUAL_UINT8(0, mock_tim1.CR1 & TIM_CR1_CEN);
     TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_scratchpad_poll());
+}
+
+void test_read_start_returns_status(void) {
+    /* Both reads report accept (1) when they take the timer and refuse (0)
+     * while another operation owns it, so a caller can tell a started read
+     * from a silently dropped one. */
+    uint8_t buf[8] = {0};
+    uint8_t frame[DS2431_SCRATCH_FRAME];
+    hw_set_capture_source(de_capture_present);
+    memset(frame, 0, sizeof(frame));
+
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_memory(buf, 0x00, 8));
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_scratchpad(frame)); /* busy */
+    drive(ds2431_read_memory_poll);
+
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_scratchpad(frame));
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(buf, 0x00, 8)); /* busy */
+    drive(ds2431_read_scratchpad_poll);
 }
 
 void test_set_parasite_off_clears_flag(void) {
@@ -818,6 +836,7 @@ void run_test_ds2431(void) {
     TEST_RUN(test_write_scratchpad_misaligned_rejected);
     TEST_RUN(test_read_memory_null_buffer_ignored);
     TEST_RUN(test_read_scratchpad_null_buffer_ignored);
+    TEST_RUN(test_read_start_returns_status);
     TEST_RUN(test_set_parasite_off_clears_flag);
     TEST_RUN(test_select_rejected_while_operation_running);
     TEST_RUN(test_select_rejected_during_search);

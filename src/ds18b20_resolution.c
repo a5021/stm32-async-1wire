@@ -165,3 +165,20 @@ uint8_t ds18b20_set_resolution_poll(void) {
  *       so it also tracks a resolution changed externally.
  */
 uint8_t ds18b20_get_resolution(void) { return ctx.resolution; }
+
+/**
+ * @brief Whether the last finished resolution change actually took effect
+ * @return 1 when the last change completed and the config write reached a
+ *         device; 0 while a change is running, before any change, or when the
+ *         last change was aborted (for example, no presence pulse)
+ * @note Meaningful after ds18b20_set_resolution_poll() has returned 1. An
+ *       aborted change leaves the old resolution in place, so a host that must
+ *       report a failed configuration change should check this instead of
+ *       assuming that a finished change was applied.
+ */
+uint8_t ds18b20_set_resolution_applied(void) {
+    if ((res_ctx.flags & DS18B20_RES_FLAG_FINISHED) == 0u) {
+        return 0;
+    }
+    return (res_ctx.flags & DS18B20_RES_FLAG_APPLIED) != 0u ? 1u : 0u;
+}
