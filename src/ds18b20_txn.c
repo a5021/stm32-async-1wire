@@ -200,16 +200,17 @@ static uint8_t txn_poll(void) {
  * @param[in] read_bytes Bytes to read back after the command (0 = none)
  * @param[in] wait_us Timed hold-off after the command (0 = none)
  * @param[in] bare 1 to send the command without an addressing prefix
- * @note Ignored unless the driver is IDLE, the device search and any
+ * @return 1 when the transaction was scheduled, 0 when it was refused (busy)
+ * @note Refused unless the driver is IDLE, the device search and any
  *       resolution change are finished, and no transaction is already
  *       running. The result buffer must stay valid until the transaction
  *       completes (ds18b20_*_poll() reports 1).
  */
-static void txn_start(uint8_t command, uint8_t* out, const uint8_t* payload,
-                      uint8_t payload_len, uint8_t read_bytes, uint16_t wait_us,
-                      uint8_t bare) {
+static uint8_t txn_start(uint8_t command, uint8_t* out, const uint8_t* payload,
+                         uint8_t payload_len, uint8_t read_bytes, uint16_t wait_us,
+                         uint8_t bare) {
     if (!txn_can_start()) {
-        return; // the timer belongs to someone else right now
+        return 0; // the timer belongs to someone else right now
     }
     txn_ctx.command = command;
     txn_ctx.out = out;
@@ -225,6 +226,7 @@ static void txn_start(uint8_t command, uint8_t* out, const uint8_t* payload,
     onewire_strong_pullup(0);
     txn_ctx.phase = DS18B20_TXN_RESET;
     onewire_reset(ctx.capture); // Schedule the first hardware operation
+    return 1;
 }
 
 /**
@@ -279,11 +281,16 @@ uint8_t ds18b20_set_alarm_thresholds_poll(void) { return txn_poll(); }
  * @brief Read the 9-byte scratchpad (raw; includes TH, TL and the CRC)
  * @param[in,out] buf Buffer for the 9 scratchpad bytes (byte 0 = temp LSB,
  *                    bytes 2/3 = TH/TL, byte 8 = CRC); written on success
+ * @return 1 if the read was scheduled, 0 if it was rejected (NULL buf, the
+ *         driver is busy, or the device search owns the timer)
  * @note Result validity: check ds18b20_last_command_ok() or the CRC over the
  *       8 leading bytes (buf[8] == ds18b20_crc8(buf, 8)).
  */
-void ds18b20_read_scratchpad(uint8_t* buf) {
-    txn_start(DS18B20_READ_SCRATCHPAD, buf, 0, 0, DS18B20_SCRATCHPAD_LEN, 0, 0);
+uint8_t ds18b20_read_scratchpad(uint8_t* buf) {
+    if (buf == 0) {
+        return 0;
+    }
+    return txn_start(DS18B20_READ_SCRATCHPAD, buf, 0, 0, DS18B20_SCRATCHPAD_LEN, 0, 0);
 }
 
 /**

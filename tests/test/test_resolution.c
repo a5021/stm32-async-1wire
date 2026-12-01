@@ -264,6 +264,23 @@ void test_resolution_no_presence_aborts(void) {
     TEST_ASSERT_EQUAL_UINT8(1, ds18b20_set_resolution_poll()); /* finished */
 }
 
+void test_resolution_applied_reports_outcome(void) {
+    /* Before any change there is nothing to report. */
+    TEST_ASSERT_EQUAL_UINT8(0, ds18b20_set_resolution_applied());
+
+    hw_set_capture_source(res_capture_present);
+    drive_res_change(11);
+    TEST_ASSERT_EQUAL_UINT8(11, ds18b20_get_resolution());
+    TEST_ASSERT_EQUAL_UINT8(1, ds18b20_set_resolution_applied());
+
+    /* An aborted change leaves the old resolution in place and must not be
+     * reported as applied. */
+    hw_set_capture_source(res_capture_absent);
+    drive_res_change(9);
+    TEST_ASSERT_EQUAL_UINT8(11, ds18b20_get_resolution());
+    TEST_ASSERT_EQUAL_UINT8(0, ds18b20_set_resolution_applied());
+}
+
 /*-------------------------------------------------------------
  *  6. Measurement stays out of the way while the change runs
  * -----------------------------------------------------------*/
@@ -388,6 +405,7 @@ void run_test_resolution(void) {
     TEST_RUN(test_resolution_blocked_during_search);
     TEST_RUN(test_resolution_reentry_ignored);
     TEST_RUN(test_resolution_no_presence_aborts);
+    TEST_RUN(test_resolution_applied_reports_outcome);
     TEST_RUN(test_resolution_poll_blocked_while_running);
     TEST_RUN(test_resolution_next_cycle_waits_short);
     TEST_RUN(test_resolution_decode_derives_from_scratchpad);
