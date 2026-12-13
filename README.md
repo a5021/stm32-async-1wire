@@ -32,7 +32,7 @@ Twelve families ship today; the verified board, wiring and clock details are in
 | STM32F1 | STM32F103C8T6 (Blue Pill) | PA10 (default AFIO) | DMA1 channels 3/4 | 72 MHz default; no `OSPEEDR` on this family |
 | STM32F3 | STM32F303VC (F3-DISCOVERY) | PA10 (AF6) | DMA1 channels 3/4 | 72 MHz HSE-bypass; bench-validated with 7 × DS18B20 |
 | STM32F4 | F407VGT6 / F401CC / F446RE | PA10 (AF1) | DMA2 streams 2/4 (`CHSEL=6`) | 16-bit feed; the F446 runs 180 MHz with the over-drive sequence |
-| STM32F7 | STM32F767ZI (NUCLEO-F767ZI) | PA10 (AF1) | DMA2 streams 2/4 (`CHSEL=6`) | 216 MHz HSE8 (ST-LINK MCO, bypass) + over-drive, or HSI16+PLL; 16-bit feed; console on USART3 PD8 (ST-LINK VCP) |
+| STM32F7 | STM32F767ZI (NUCLEO-F767ZI) | PA10 (AF1) | DMA2 streams 2/4 (`CHSEL=6`) | 216 MHz HSE8 (ST-LINK MCO, bypass) + over-drive, or HSI16+PLL; 16-bit feed; console on USART3 PD8 (ST-LINK VCP); bench-validated with 7 × DS18B20 + DS2431 + DS2413 |
 | STM32G0 | STM32G031x6 (TSSOP20) | PA12 pad → logical PA10 | DMAMUX requests 21/23 | 64 MHz HSI16+PLL; PA11/PA12 must stay in AF mode |
 | STM32G4 | STM32G474CB (WeAct Long) | PA10 (AF6) | DMAMUX requests 43/45 | 170 MHz HSE+PLL; 8-bit feed tables |
 | STM32L4 | STM32L476RG (NUCLEO-L476RG) | PA10 (AF1) | DMA1_CSELR selection 7 | 80 MHz HSI16+PLL, no HSE; bench-validated with 7 × DS18B20 + DS2431 |

@@ -16,7 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from HSI16 instead, and `SYSCLK_MHZ=16` is the raw-HSI bring-up clock. The
   console is USART3 on PD8, the on-board ST-LINK VCP. The linker script keeps
   every buffer in SRAM1+SRAM2 because DTCM is not DMA-reachable. Host tests,
-  the CMSIS mock and the clock checks cover HSE/HSI/raw-HSI.
+  the CMSIS mock and the clock checks cover HSE/HSI/raw-HSI. Bench-validated on
+  the NUCLEO-F767ZI at 216 MHz from both HSE and HSI16+PLL: 7 x DS18B20 on
+  parasite power, DS2431 write/copy/read-back, DS2413 PIO, and
+  `6_statistics` reporting 0 errors / 0 overruns.
 
 ## [3.2.0] - 2026-11-15
 
