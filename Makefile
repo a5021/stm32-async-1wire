@@ -1013,6 +1013,7 @@ deps-all:
 	@$(MAKE) --no-print-directory OW_MCU=STM32F303xC download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32F407xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32F446xx download-deps
+	@$(MAKE) --no-print-directory OW_MCU=STM32F767xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32G031xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32G474xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32L476xx download-deps
