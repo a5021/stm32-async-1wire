@@ -248,9 +248,14 @@ _Static_assert((OW_H7_PCLK2_MHZ) * 2u == (OW_TIM1_MHZ),
 #define OW_F7_PCLK2_MHZ ((OW_SYSCLK_MHZ) / OW_F7_APB2_DIV)
 /** @brief Console BRR on USART3/APB1 at 115200 baud */
 #define OW_F7_CONSOLE_BRR USART_BRR_CALC(OW_F7_PCLK1_MHZ * 1000000u, 115200)
+/* The raw-HSI clock leaves both prescalers at /1, where the modulo is
+ * trivially zero; cppcheck flags that as moduloofone, so only the divided
+ * clocks need the assertion. */
+#if (OW_F7_APB1_DIV) != 1 || (OW_F7_APB2_DIV) != 1
 _Static_assert((OW_SYSCLK_MHZ) % (int)OW_F7_APB1_DIV == 0 &&
                    (OW_SYSCLK_MHZ) % (int)OW_F7_APB2_DIV == 0,
                "F7: PCLK is derived as SYSCLK/div in integer MHz, so SYSCLK must divide by both APB prescalers");
+#endif
 #endif /* OW_FAMILY_F7 */
 
 /**

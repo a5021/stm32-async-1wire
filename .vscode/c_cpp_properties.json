@@ -193,6 +193,23 @@
             "intelliSenseMode": "linux-gcc-arm"
         },
         {
+            "name": "STM32F767 (make OW_MCU=STM32F767xx)",
+            "includePath": [
+                "${workspaceFolder}",
+                "${workspaceFolder}/inc",
+                "${workspaceFolder}/CMSIS/core",
+                "${workspaceFolder}/CMSIS/device"
+            ],
+            "defines": [
+                "STM32F767xx",
+                "OW_SYSCLK_MHZ=216",
+                "OW_HSE_MHZ=8",
+                "__GNUC__"
+            ],
+            "cStandard": "c11",
+            "intelliSenseMode": "linux-gcc-arm"
+        },
+        {
             "name": "STM32H743 (make OW_MCU=STM32H743xx)",
             "includePath": [
                 "${workspaceFolder}",
