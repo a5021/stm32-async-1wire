@@ -246,6 +246,25 @@ jobs:
             "5_commands|STM32F446xx|16|ds18b20_5_commands_f446xx_16mhz|"
             "6_statistics|STM32F446xx|16|ds18b20_6_statistics_f446xx_16mhz|"
             "7_low_power|STM32F446xx|-|ds18b20_7_low_power_lp_f446xx_180mhz|lowpower"
+            # STM32F767xx: 216MHz HSE8 + over-drive default; 16MHz raw HSI is
+            # the no-ST-LINK fallback, and the HSI16+PLL rows are the same
+            # 216MHz tree with the RC as the PLL source.
+            "1_basic|STM32F767xx|-|ds18b20_1_basic_f7_216mhz|"
+            "2_device_search|STM32F767xx|-|ds18b20_2_device_search_f7_216mhz|"
+            "3_round_robin|STM32F767xx|-|ds18b20_3_round_robin_f7_216mhz|"
+            "4_scan_mode|STM32F767xx|-|ds18b20_4_scan_mode_f7_216mhz|"
+            "5_commands|STM32F767xx|-|ds18b20_5_commands_f7_216mhz|"
+            "6_statistics|STM32F767xx|-|ds18b20_6_statistics_f7_216mhz|"
+            "7_low_power|STM32F767xx|-|ds18b20_7_low_power_lp_f7_216mhz|lowpower"
+            "1_basic|STM32F767xx|16|ds18b20_1_basic_f7_16mhz|"
+            "2_device_search|STM32F767xx|16|ds18b20_2_device_search_f7_16mhz|"
+            "3_round_robin|STM32F767xx|16|ds18b20_3_round_robin_f7_16mhz|"
+            "4_scan_mode|STM32F767xx|16|ds18b20_4_scan_mode_f7_16mhz|"
+            "5_commands|STM32F767xx|16|ds18b20_5_commands_f7_16mhz|"
+            "6_statistics|STM32F767xx|16|ds18b20_6_statistics_f7_16mhz|"
+            "1_basic|STM32F767xx|-|ds18b20_1_basic_f7_hsi216mhz|hsi"
+            "2_device_search|STM32F767xx|-|ds18b20_2_device_search_f7_hsi216mhz|hsi"
+            "9_multi|STM32F767xx|-|ds18b20_9_multi_f7_hsi216mhz|hsi"
             # 8_ds2431: one default-clock build per MCU. The DS2431 EEPROM
             # example ships no clock or EXT variants, so this is the complete
             # set - thirteen rows, one per family member in the matrix above.
@@ -261,6 +280,7 @@ jobs:
             "8_ds2431|STM32F407xx|-|ds18b20_8_ds2431_f407xx_168mhz|"
             "8_ds2431|STM32F401xC|-|ds18b20_8_ds2431_f401xc_84mhz|"
             "8_ds2431|STM32F446xx|-|ds18b20_8_ds2431_f446xx_180mhz|"
+            "8_ds2431|STM32F767xx|-|ds18b20_8_ds2431_f7_216mhz|"
             "8_ds2431|STM32H743xx|-|ds18b20_8_ds2431_h7_240mhz|"
             # 9_multi: the DS18B20 + DS2431 + DS2413 application example. One
             # default-clock build per MCU, same rule as 8_ds2431 above.
@@ -276,6 +296,7 @@ jobs:
             "9_multi|STM32F407xx|-|ds18b20_9_multi_f407xx_168mhz|"
             "9_multi|STM32F401xC|-|ds18b20_9_multi_f401xc_84mhz|"
             "9_multi|STM32F446xx|-|ds18b20_9_multi_f446xx_180mhz|"
+            "9_multi|STM32F767xx|-|ds18b20_9_multi_f7_216mhz|"
             "9_multi|STM32H743xx|-|ds18b20_9_multi_h7_240mhz|"
           )
           for row in "${matrix[@]}"; do
@@ -284,6 +305,7 @@ jobs:
             [ "$mcu" != "-" ] && flags="$flags OW_MCU=$mcu"
             [ "$sysclk" != "-" ] && flags="$flags SYSCLK_MHZ=$sysclk"
             [ "$ext" = "lowpower" ] && flags="$flags EXT=-DOW_LOW_POWER=1"
+            [ "$ext" = "hsi" ] && flags="$flags EXT=-DOW_F7_PLL_HSI"
             [ -n "${tim1:-}" ] && flags="$flags TIM1_MHZ=$tim1"
             echo "::group::build $out (APP=$app OW_MCU=${mcu:--} SYSCLK_MHZ=$sysclk EXT=$ext)"
             make clean
@@ -324,11 +346,25 @@ jobs:
             bare-metal, register-level.
             1-Wire timing is handled entirely by TIM1 and DMA - no interrupts,
             no software delays, minimal CPU usage. One MCU-independent core and
-            eleven header-only backends (F0/F1/F3/F4/G0/G4/L4/C5/H5/U5/H7) selected at build time with
+            twelve header-only backends (F0/F1/F3/F4/F7/G0/G4/L4/C5/H5/U5/H7) selected at build time with
             `make OW_MCU=STM32F030x6` / `make OW_MCU=STM32F303xC` / `make OW_MCU=STM32F407xx` /
-            `make OW_MCU=STM32G031xx` / `make OW_MCU=STM32G474xx` / `make OW_MCU=STM32L476xx` /
-            `make OW_MCU=STM32C552xx` / `make OW_MCU=STM32H503xx` / `make OW_MCU=STM32U585xx` /
-            `make OW_MCU=STM32H743xx`.
+            `make OW_MCU=STM32F767xx` / `make OW_MCU=STM32G031xx` / `make OW_MCU=STM32G474xx` /
+            `make OW_MCU=STM32L476xx` / `make OW_MCU=STM32C552xx` / `make OW_MCU=STM32H503xx` /
+            `make OW_MCU=STM32U585xx` / `make OW_MCU=STM32H743xx`.
+
+            ## What's new in 3.3.0
+            3.3.0 adds the STM32F7 family, first part STM32F767ZI on the
+            NUCLEO-F767ZI.
+            - **STM32F7 backend.** The F4-style TIM1 CH3/CH4 engine on PA10 and
+              DMA2 streams 2/4 (`CHSEL=6`), 16-bit feed. The console is USART3
+              PD8, the on-board ST-LINK virtual COM port.
+            - **216 MHz default.** 8 MHz ST-LINK MCO on PH0 in HSE bypass, VOS
+              scale 1, over-drive, 7 wait states. `-DOW_F7_PLL_HSI` builds the
+              same 216 MHz from HSI16; `SYSCLK_MHZ=16` is the raw-HSI fallback.
+            - **Verified on the bench.** 7 x DS18B20 in parasite power, a DS2431
+              write/copy/read-back and a DS2413 at 216 MHz from both HSE and
+              HSI16+PLL; `6_statistics` reported 0 errors / 0 overruns.
+            - **One archive.** All variants ship inside `firmware-3.3.0.zip`.
 
             ## What's new in 3.2.0
 
@@ -565,7 +601,7 @@ jobs:
 
             ## Download
 
-            Everything ships in one archive, `firmware-3.2.0.zip`: `.bin` / `.hex` /
+            Everything ships in one archive, `firmware-3.3.0.zip`: `.bin` / `.hex` /
             `.elf` per variant, plus `LICENSE` and `SHA256SUMS.txt` for integrity
             checks. The table below names the artifact stems in that archive:
 
@@ -593,6 +629,9 @@ jobs:
             | STM32F401xC (WeAct F401 Black Pill) | 84MHz (25MHz HSE+PLL, default) | `ds18b20_1_basic_f401xc_84mhz`, ...`2_device_search_f401xc_84mhz`, `ds18b20_8_ds2431_f401xc_84mhz`, `ds18b20_9_multi_f401xc_84mhz` |
             | STM32F401xC | 16MHz HSI (no crystal) | `ds18b20_1_basic_f401xc_16mhz`, ...`2_device_search_f401xc_16mhz` |
             | STM32F446xx | 180MHz (HSE+PLL, default) | `ds18b20_1_basic_f446xx_180mhz`, ...`2_device_search_f446xx_180mhz`, ...`3_round_robin_f446xx_180mhz`, ...`4_scan_mode_f446xx_180mhz`, `ds18b20_5_commands_f446xx_180mhz`, `ds18b20_6_statistics_f446xx_180mhz`, `ds18b20_7_low_power_lp_f446xx_180mhz`, `ds18b20_8_ds2431_f446xx_180mhz`, `ds18b20_9_multi_f446xx_180mhz` |
+            | STM32F767ZI (NUCLEO-F767ZI) | 216MHz (HSE8 + over-drive) | `ds18b20_1_basic_f7_216mhz`, ...`2_device_search_f7_216mhz`, ...`3_round_robin_f7_216mhz`, ...`4_scan_mode_f7_216mhz`, `ds18b20_5_commands_f7_216mhz`, `ds18b20_6_statistics_f7_216mhz`, `ds18b20_7_low_power_lp_f7_216mhz`, `ds18b20_8_ds2431_f7_216mhz`, `ds18b20_9_multi_f7_216mhz` |
+            | STM32F767ZI | 16MHz raw HSI | `ds18b20_1_basic_f7_16mhz`, ...`2_device_search_f7_16mhz`, ...`3_round_robin_f7_16mhz`, ...`4_scan_mode_f7_16mhz`, `ds18b20_5_commands_f7_16mhz`, `ds18b20_6_statistics_f7_16mhz` |
+            | STM32F767ZI | 216MHz (HSI16+PLL) | `ds18b20_1_basic_f7_hsi216mhz`, `ds18b20_2_device_search_f7_hsi216mhz`, `ds18b20_9_multi_f7_hsi216mhz` |
             | STM32H743VI (WeAct H7XX) | 240MHz (HSE+PLL, default) | `ds18b20_1_basic_h7_240mhz`, ...`2_device_search_h7_240mhz`, ...`3_round_robin_h7_240mhz`, ...`4_scan_mode_h7_240mhz`, `ds18b20_5_commands_h7_240mhz`, `ds18b20_6_statistics_h7_240mhz`, `ds18b20_7_low_power_lp_h7_240mhz`, `ds18b20_8_ds2431_h7_240mhz`, `ds18b20_9_multi_h7_240mhz` |
             | STM32H743VI | 480/240MHz (opt-in) | `ds18b20_1_basic_h7_480_240mhz`, `ds18b20_2_device_search_h7_480_240mhz`, `ds18b20_7_low_power_lp_h7_480_240mhz` |
             | STM32H743VI | 64MHz raw HSI | `ds18b20_1_basic_h7_64mhz`, `ds18b20_2_device_search_h7_64mhz`, `ds18b20_7_low_power_lp_h7_64mhz` |

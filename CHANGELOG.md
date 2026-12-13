@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [3.3.0] - 2026-12-13
 ### Added
 - **STM32F7 family support (NUCLEO-F767ZI).** The F767ZI joins the port with
   the F4-style TIM1 CH3/CH4 engine on PA10 and DMA2 streams 2/4 (`CHSEL=6`).
@@ -2926,4 +2928,5 @@ without a section here, and its changes had drifted into the section below.
 [3.1.2]: https://github.com/a5021/stm32-async-1wire/compare/v3.1.1...v3.1.2
 [3.1.3]: https://github.com/a5021/stm32-async-1wire/compare/v3.1.2...v3.1.3
 [3.2.0]: https://github.com/a5021/stm32-async-1wire/compare/v3.1.3...v3.2.0
-[Unreleased]: https://github.com/a5021/stm32-async-1wire/compare/v3.2.0...HEAD
+[3.3.0]: https://github.com/a5021/stm32-async-1wire/compare/v3.2.0...v3.3.0
+[Unreleased]: https://github.com/a5021/stm32-async-1wire/compare/v3.3.0...HEAD
