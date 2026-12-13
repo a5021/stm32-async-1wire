@@ -227,9 +227,10 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
    `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 331 against G0
    (which adds two DMAMUX request-routing tests) and F7 (which adds the
    console-baud test and the clock-failure-stage test; the F7 target also runs
-   HSI16+PLL, raw-HSI and crystal-HSE variants
-   `ds18b20_test_f7_hsi216mhz.exe`, `ds18b20_test_f7_16mhz.exe` and
-   `ds18b20_test_f7_crystal216mhz.exe`, same count), 332 against G4 (same two
+   HSI16+PLL and crystal-HSE variants `ds18b20_test_f7_hsi216mhz.exe` and
+   `ds18b20_test_f7_crystal216mhz.exe` at the same 331, plus the 16 MHz raw-HSI
+   variant `ds18b20_test_f7_16mhz.exe`, which omits the 216-only failure-stage
+   test and runs 330), 332 against G4 (same two
    DMAMUX tests plus the G4 console-baud test; the 16 MHz variant
    `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 333 against H5,
    C5 and U5 (all add the two request-routing tests, a console-baud test and the
