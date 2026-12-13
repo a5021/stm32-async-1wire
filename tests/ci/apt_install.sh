@@ -35,7 +35,7 @@ if [ "${#packages[@]}" -eq 0 ]; then
 fi
 
 installed() {
-    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -F 'install ok installed' >/dev/null
 }
 
 all_installed() {
