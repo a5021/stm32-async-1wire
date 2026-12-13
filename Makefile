@@ -982,9 +982,24 @@ format-check:
 	@$(CLANG_FORMAT) --version
 	@$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES)
 
+# --- ShellCheck over the repository scripts ---
+# The CI scripts gate everything else, so a defect here is expensive: it can
+# fail after the expensive work or pass vacuously. Warning level only; the
+# info/style classes have no shared baseline in this tree.
+SHELLCHECK ?= shellcheck
+SHELLCHECK_FILES = $(wildcard tests/*.sh tests/ci/*.sh)
+
+.PHONY: check-shell
+check-shell:
+	@command -v $(SHELLCHECK) >/dev/null 2>&1 || { \
+		echo "check-shell: shellcheck not found - install ShellCheck" >&2; \
+		exit 1; }
+	@$(SHELLCHECK) --version
+	@$(SHELLCHECK) -S warning $(SHELLCHECK_FILES)
+
 # --- Every CMSIS family at once ---
 # The cppcheck passes (and the full host matrix in CI) need the device headers
-# of all eight families, and within F4 the F446 is a separate download: the
+# of all eleven families, and within F4 the F446 is a separate download: the
 # pack ships every part header, but the dependency list fetches only the one
 # the selected chip names, so F407xx does not bring stm32f446xx.h with it.
 # Downloads only what is missing, so it is cheap on a tree that already has
@@ -1082,7 +1097,7 @@ cppcheck:
 # the HIL parsers. `make test` is the functional suite and `make` the firmware
 # build; neither is repeated here.
 .PHONY: check
-check: format-check cppcheck test-version test-hil-parsing test-search-trace test-stress-report test-example-captures test-public-api
+check: format-check check-shell cppcheck test-version test-hil-parsing test-search-trace test-stress-report test-example-captures test-public-api
 
 # --- Library .bss budget (see tests/check_ram_budget.sh) ---
 # The phase-union work bought back ~200-430 bytes of .bss; this gate keeps it.
@@ -1112,7 +1127,7 @@ test-ram:
 # between "unset, use the bench profile" and "empty, the caller opted out" by
 # whether the variable is present at all. A Makefile default would make every
 # run look like the opt-out and silently drop the parasite pull-up.
-PYTHON ?= python
+PYTHON ?= python3
 HIL_SCRIPT ?= smoke
 HIL_MCU ?=
 EXPECTED_DEVICES ?=
@@ -1444,7 +1459,9 @@ else
 TEST_OPT ?= -O2 -flto
 endif
 # Pointer<->register casts (driver targets a 32-bit Cortex-M3) are expected
-# on a 64-bit host; suppress the size warnings.
+# on a 64-bit host; suppress the size warnings. The compile-only clock checks
+# below take the same pair so they stay warning-free as well.
+TEST_CAST_FLAGS = -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast
 # OW_TARGET=f0 runs the same suite against the STM32F0 backend mock,
 # OW_TARGET=g0 against the STM32G0 backend mock.
 ifeq ($(OW_TARGET),f0)
@@ -1506,7 +1523,7 @@ TEST_EXTRA_FLAG ?=
 # the ci 84MHz/25MHz-crystal F4 run) still wins by last-`-D`-wins.
 TEST_FLAG = -DHOST_BUILD -DDS18B20_TEST_HARNESS -DOW_STATS_ENABLE=1 $(TEST_PORT_FLAG) -DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) $(TEST_EXTRA_FLAG) -Wall -Wextra -Wswitch-enum \
             -Werror=discarded-qualifiers \
-            -Wno-unused-parameter -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast \
+            -Wno-unused-parameter $(TEST_CAST_FLAGS) \
             $(if $(COVERAGE),--coverage,)
 # -Isrc exposes the library-internal engine headers (ow_port.h, ow_mcu.h) to
 # the host tests that drive the port directly; the library itself reaches them
@@ -1697,6 +1714,23 @@ test: $(TEST_EXE) $(TEST_EXTRA_EXES) $(TEST_CLOCK_OBJ) $(TEST_CLOCK_NODEFAULT_OB
 	$(TEST_AUTO_EXE)
 	$(foreach x,$(TEST_EXTRA_EXES),$(x);)
 
+# --- STM32F1 bus-drive mapping ---------------------------------------------
+# OW_BUS_DRIVE is compile-time. Build a tiny register check once per class so
+# the F1 MODE10 mapping is pinned independently of the default MAX table row.
+TEST_BUS_DRIVE_VALUES = 0 1 2 3
+TEST_BUS_DRIVE_EXES = $(foreach v,$(TEST_BUS_DRIVE_VALUES),$(TEST_OUT)/test_bus_drive_f1_$(v).exe)
+
+.PHONY: test-bus-drive
+test-bus-drive: $(TEST_BUS_DRIVE_EXES)
+	$(foreach x,$(TEST_BUS_DRIVE_EXES),$(x);)
+
+$(TEST_OUT)/test_bus_drive_f1_%.exe: tests/test/test_bus_drive_f1.c $(TEST_MOCK)/hw_model.c $(wildcard inc/*.h src/*.h tests/mock/*.h) Makefile | $(TEST_OUT)
+	$(HOST_CC) -DHOST_BUILD -DSTM32F1 -DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -DOW_BUS_DRIVE=$* $(TEST_CAST_FLAGS) $(TEST_INC) $(TEST_OPT) tests/test/test_bus_drive_f1.c $(TEST_MOCK)/hw_model.c -o $@
+
+ifeq ($(OW_TARGET),f1)
+test: test-bus-drive
+endif
+
 # --- Per-family wrappers, generated ---------------------------------------
 # Every variant is written once for the active OW_TARGET and reached from
 # another family through a generated test-<variant>-<family> wrapper, so the set
@@ -1781,7 +1815,7 @@ $(addprefix test-dma-prio-,$(OW_PRIO_FAMILIES)): test-dma-prio-%:
 # of every test build so the part file and the literals can never drift.
 
 $(TEST_CLOCK_OBJ): tests/test/test_sysclk_fallback.c Makefile | $(TEST_OUT)
-	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -DOW_SYSCLK_VALUES_CHECK=1 -DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,$(OW_TARGET)) $(TEST_INC) tests/test/test_sysclk_fallback.c -o $@
+	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -DOW_SYSCLK_VALUES_CHECK=1 -DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,$(OW_TARGET)) $(TEST_CAST_FLAGS) $(TEST_INC) tests/test/test_sysclk_fallback.c -o $@
 
 # --- No-default anti-regression twin (see test_sysclk_fallback.c) ---
 # Compile-only, no -DOW_SYSCLK_MHZ on purpose: fails if any family header
@@ -1789,7 +1823,7 @@ $(TEST_CLOCK_OBJ): tests/test/test_sysclk_fallback.c Makefile | $(TEST_OUT)
 # the backend token (the auto-path a header-less integration gets).
 
 $(TEST_CLOCK_NODEFAULT_OBJ): tests/test/test_sysclk_fallback.c Makefile | $(TEST_OUT)
-	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,$(OW_TARGET)) $(TEST_INC) tests/test/test_sysclk_fallback.c -o $@
+	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,$(OW_TARGET)) $(TEST_CAST_FLAGS) $(TEST_INC) tests/test/test_sysclk_fallback.c -o $@
 
 # --- SystemCoreClock auto-path runner (see tests/test/test_sysclk_auto.c) ---
 # The only host TU built WITHOUT -DOW_SYSCLK_MHZ: defines its own
@@ -1797,7 +1831,7 @@ $(TEST_CLOCK_NODEFAULT_OBJ): tests/test/test_sysclk_fallback.c Makefile | $(TEST
 # and checks the PSC plus the runtime IC4F tier. Runs in every `make test`.
 
 $(TEST_AUTO_EXE): tests/test/test_sysclk_auto.c $(TEST_MOCK)/hw_model.c $(TEST_HDRS) Makefile | $(TEST_OUT)
-	$(HOST_CC) $(TEST_PORT_FLAG) -DHOST_BUILD $(TEST_INC) $(TEST_OPT) tests/test/test_sysclk_auto.c $(TEST_MOCK)/hw_model.c -o $@
+	$(HOST_CC) $(TEST_PORT_FLAG) -DHOST_BUILD $(TEST_CAST_FLAGS) $(TEST_INC) $(TEST_OPT) tests/test/test_sysclk_auto.c $(TEST_MOCK)/hw_model.c -o $@
 
 # --- Per-part F4 clock-value compile check (see test_sysclk_fallback.c) ---
 # Compile-only values mode, built as part of every `make test` (via
@@ -1826,10 +1860,10 @@ F4_PART_NODEFAULT_OBJS = $(foreach c,$(F4_PART_CLOCK_CHECKS),$(TEST_OUT)/test_sy
 # part's macro. The chips/f4%.mk prerequisite rebuilds the object when the part
 # file changes.
 $(TEST_OUT)/test_sysclk_fallback_f4%.o: tests/test/test_sysclk_fallback.c Makefile chips/f4%.mk | $(TEST_OUT)
-	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -DOW_SYSCLK_VALUES_CHECK=1 -DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,f4) $(CHIP_DEV_DEF) -Iinc -Isrc -Iexamples/app -I$(TEST_MOCK) \
+	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -DOW_SYSCLK_VALUES_CHECK=1 -DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,f4) $(TEST_CAST_FLAGS) $(CHIP_DEV_DEF) -Iinc -Isrc -Iexamples/app -I$(TEST_MOCK) \
 	    tests/test/test_sysclk_fallback.c -o $@
 $(TEST_OUT)/test_sysclk_nodefault_f4%.o: tests/test/test_sysclk_fallback.c Makefile chips/f4%.mk | $(TEST_OUT)
-	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,f4) $(CHIP_DEV_DEF) -Iinc -Isrc -Iexamples/app -I$(TEST_MOCK) \
+	$(HOST_CC) -c -DOW_CHIP_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) -D$(call TEST_CLOCK_FLAG,f4) $(TEST_CAST_FLAGS) $(CHIP_DEV_DEF) -Iinc -Isrc -Iexamples/app -I$(TEST_MOCK) \
 	    tests/test/test_sysclk_fallback.c -o $@
 
 # Built in a sub-make that selects the f4 family and the part, so CHIP_DEV_DEF is
@@ -2163,12 +2197,13 @@ help:
 	@echo "  clean           - Remove build artifacts and CMake install prefixes"
 	@echo "  lib             - Build only libstm32_async_1wire_<stamp>.a (driver sources, no examples)"
 	@echo "  test            - Build and run host tests (tests/, PC toolchain)"
-	@echo "  test-f0         - ... against the STM32F0 backend (also -f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-h7)"
+	@echo "  test-f0         - ... against the STM32F0 backend (also -f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-all-families - ... against every host backend in OW_HOST_TEST_TARGETS, one run"
 	@echo "  test-lowpower   - ... with -DOW_LOW_POWER=1 (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-ndebug     - ... with NDEBUG (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-active     - ... with the active-drive write path (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-dma-prio   - contract suite with -DOW_DMA_PRIO=3 (f0/f4/h5/u5/h7, one per encoding)"
+	@echo "  test-bus-drive  - check every STM32F1 OW_BUS_DRIVE MODE10 mapping"
 	@echo "  test-ds2431     - run the DS2431 EEPROM driver suite alone"
 	@echo "  test-ds2413     - run the DS2413 switch driver suite alone"
 	@echo "  test-chips      - Check the chips/<part>.mk part matrix (no toolchain needed)"
@@ -2182,8 +2217,9 @@ help:
 	@echo "  test-clocks     - Check the per-family and per-part clock defaults (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-manifest   - Check the PlatformIO manifests list every source/header"
 	@echo "  test-version    - Check the version is declared consistently everywhere"
-	@echo "  check           - Pre-push gate: formatting, cppcheck, version, HIL parsers (no toolchain)"
+	@echo "  check           - Pre-push gate: formatting, ShellCheck, cppcheck, version, HIL parsers (no toolchain)"
 	@echo "  format-check    - Check formatting with the file list the format job uses"
+	@echo "  check-shell     - Check the repository shell scripts with ShellCheck (warning level)"
 	@echo "  format          - Rewrite the same files in place"
 	@echo "  cppcheck        - Static analysis, one pass per compiled configuration"
 	@echo "  test-mocks      - Check the tests/mock register-mock headers (downloads deps)"
@@ -2211,15 +2247,19 @@ help:
 	@echo "  OW_MCU=<mcu>                     - primary selector: one ST device macro selects"
 	@echo "                                    family and chip together (STM32F030x6, STM32F103xB,"
 	@echo "                                    STM32F303xC, STM32F407xx, STM32F401xC,"
-	@echo "                                    STM32F446xx, STM32G031xx, STM32G474xx, STM32H503xx, STM32H743xx)"
+	@echo "                                    STM32F446xx, STM32G031xx, STM32G474xx,"
+	@echo "                                    STM32L476xx, STM32C552xx, STM32H503xx,"
+	@echo "                                    STM32U585xx, STM32H743xx)"
 	@echo "  OW_TARGET=f0|f1|f3|f4|g0|g4|l4|c5|h5|u5|h7 - MCU family (firmware build)"
 	@echo "  OW_CHIP=<part>                   - part within the family: the name of a"
 	@echo "                                    chips/<part>.mk (f030x6, f103xb, f303xc, f407xx,"
-	@echo "                                    f401xc, f446xx, g031xx, g474cb, h503cb, h743vi); default per family"
+	@echo "                                    f401xc, f446xx, g031xx, g474cb, l476rg, c552ce,"
+	@echo "                                    h503cb, u585ci, h743vi); default per family"
 	@echo "  SYSCLK_MHZ=N                     - system clock in MHz, overriding the part"
 	@echo "                                    default (f0 48, f1 72, f3 72, f4 168/84/180,"
-	@echo "                                    g0 64, g4 170, l4 80, h5 64, h7 240; 8/16 raw RC)"
+	@echo "                                    g0 64, g4 170, l4 80, c5 144, h5 64, u5 160,"
+	@echo "                                    h7 240; 8/16 raw RC)"
 	@echo "  TIM1_MHZ=N                       - timer kernel clock in MHz (defaults to SYSCLK_MHZ); H7 supports 480/240 core/TIM1 on Rev V"
-	@echo "  HSE_MHZ=N                        - crystal (HSE) in MHz, F3/F4/G4/H5/H7 only"
+	@echo "  HSE_MHZ=N                        - crystal (HSE) in MHz, F3/F4/G4/C5/H5/U5/H7 only"
 
 # *** EOF ***

@@ -33,8 +33,9 @@
 -   **wget** (or **curl**): Required for downloading CMSIS build dependencies.
 -   **Host toolchain** for the test and lint suites: **gcc** (`make test*`,
     `make test-mocks`, `make test-manifest`), **clang with libFuzzer**
-    (`make fuzz-all`), **cppcheck** (CI static analysis), **doxygen** (API docs),
-    **lcov** (only to turn the `.gcda` files from `COVERAGE=1` into a report — CI
+    (`make fuzz-all`), **cppcheck** (CI static analysis), **shellcheck**
+    (`make check-shell`), **doxygen** (API docs), **lcov** (only to turn the
+    `.gcda` files from `COVERAGE=1` into a report — CI
     does this step, there is no Makefile target for it), and **python3**
     (`make test-manifest`).
 -   **cmake** ≥ 3.14: only for the CMake build path (`find_package` /
@@ -106,8 +107,12 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make debug` | Build with debug symbols |
 | `make test` | Build and run host tests (PC toolchain) |
 | `make test-all-families` | Run the plain host suite once per backend in `OW_HOST_TEST_TARGETS` (f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7), the local equivalent of the CI family matrix; twelve families, all host-modeled |
-| `make check` | Pre-push gate: formatting, `cppcheck`, version declarations, the public-API snapshot, the HIL parsers and the published stress report; needs no compiler or ARM toolchain |
+| `make check` | Pre-push gate: formatting, ShellCheck, `cppcheck`, version declarations, the public-API snapshot, the HIL parsers, the Search ROM trace decoder, the example captures and the published stress report; needs no compiler or ARM toolchain |
+| `make check-shell` | Check the repository shell scripts with ShellCheck at warning level (needs `shellcheck`) |
 | `make test-stress-report` | Regenerate the stress report from `docs/stress/results.json`, compare it with the committed page, and decode every linked capture (no hardware) |
+| `make test-search-trace` | Check the Search ROM wire decoder on synthetic full and truncated traces (no hardware) |
+| `make test-example-captures` | Check the committed example captures and their viewer links (no hardware) |
+| `make test-hil-parsing` | Check the bench harness, analyzer, wire decoder and `HIL_EXT` forwarding (no hardware) |
 | `make format-check` | Check formatting with the file list and `clang-format` version the `format` job uses |
 | `make format` | Rewrite the same files in place |
 | `make cppcheck` | Static analysis, one pass per compiled configuration (run `make deps-all` first) |
@@ -136,12 +141,14 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make test-ndebug` | Same suite with `-DNDEBUG -DOW_TEST_PARAM_GUARD`: asserts compiled out, so the rejected-size returns (0) are observable; adds `test_param_guard`. Firmware reject paths (`ONEWIRE_PARAM_CHECK`) return 0 — the trap lives only under the test harness, keeping `fprintf` out of firmware images |
 | `make test-ndebug-<family>` | Same as above for one backend (same family list as `test-active-<family>`) |
 | `make test-dma-prio` | Rebuild the contract suite with `-DOW_DMA_PRIO=3` for one family per DMA-priority encoding (`f0`, `f4`, `h5`, `u5`, `h7`) and check the class reaches the live register word; `make test-dma-prio-<family>` runs one backend |
+| `make test-bus-drive` | Check all four STM32F1 `OW_BUS_DRIVE` mappings (2/10/50/50 MHz); also runs as part of the F1 `make test` wrapper |
 | `make test-ds2431` | Run the DS2431 EEPROM driver suite alone (35 tests against the F1 mock; also executed by `make test` and by every family wrapper) |
 | `make test-ds2413` | Run the DS2413 switch driver suite alone (14 tests against the F1 mock; also executed by `make test` and by every family wrapper) |
 | `make test-manifest` | Check that the PlatformIO manifests list every source and public header |
 | `make test-ram` | Gate the firmware `.bss` budgets against the exact ceilings recorded in `tests/check_ram_budget.sh` (Arm toolchain + CMSIS deps). `sh tests/check_ram_budget.sh --consumer <elf>` applies the same gate to a CMake-built image without building anything |
-| `make test-hil` | Run the on-demand hardware-in-the-loop harness against an attached bench (see [Hardware-in-the-Loop (HIL)](#hardware-in-the-loop-hil)). Not in CI — it needs an ST-Link and real sensors, and skips cleanly when none is attached. `HIL_SCRIPT=smoke\|scan\|stats\|lowpower\|ds2431\|ds2413\|dma_pressure` picks the check; `HIL_MCU`, `HIL_PORT`, `HIL_EXT`, `HIL_TIMEOUT`, `HIL_SYSCLK_MHZ`, `HIL_TIM1_MHZ` and `EXPECTED_DEVICES` tune it |
+| `make test-hil` | Run the on-demand hardware-in-the-loop harness against an attached bench (see [Hardware-in-the-Loop (HIL)](#hardware-in-the-loop-hil)). Not in CI — it needs an ST-Link and real sensors, and skips cleanly when none is attached. `HIL_SCRIPT=smoke\|scan\|stats\|lowpower\|ds2431\|ds2413\|dma_pressure` picks the check; `HIL_MCU`, `HIL_PORT`, `HIL_BAUD`, `HIL_EXT`, `HIL_TIMEOUT`, `HIL_SYSCLK_MHZ`, `HIL_TIM1_MHZ` and `EXPECTED_DEVICES` tune it |
 | `make test-chips` | Check the part matrix: every `chips/<part>.mk` names repository files that exist, its scalars are well formed, and an unknown family or part is rejected. No toolchain and no CMSIS download needed (`tests/check_chips.sh`) |
+| `make test-mcu-dispatch` | Check the Makefile and CMake MCU tables agree (no toolchain needed; `tests/check_mcu_dispatch.sh`) |
 | `make test-clocks` | Compile-check the per-family clock defaults, including the F4 parts whose own default differs from the family one (`test-clocks-f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7`, where the F4 one covers `f401xc` and `f446xx`) |
 | `make fuzz-all` | Build and run all fuzz harnesses (requires host-side Clang; `FUZZ_TIME=N` for duration). Each harness seeds its working corpus from `tests/fuzz/corpus/` and a shared 1-Wire command dictionary (DS18B20 + DS2431 opcodes); CI caches the grown corpus |
 | `make fuzz-crc8` | Fuzz `onewire_crc8` alone |
@@ -155,9 +162,9 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make help` | Show all targets |
 
 The remaining gate targets — `test-mocks`, `test-version`, `test-public-api`,
-`test-header-hygiene`, `test-removed-macros`, `test-elf-variant`, `test-viewer`,
-`test-hil-parsing`, `test-stress-report` and `update-public-api` — are listed by
-`make help`. `make check` runs the subset that needs no compiler.
+`test-header-hygiene`, `test-removed-macros`, `test-elf-variant`, `test-viewer`
+and `update-public-api` — are listed by `make help`. `make check` runs the
+subset that needs no compiler.
 
 Optional build flags (append via `EXT="..."` or `OW_DRIVE_ACTIVE=1`):
 
@@ -211,20 +218,20 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
    owns the context and the public API, engine TU `src/ds2431_txn.c` works
    on the caller-owned context via `src/ds2431_internal.h`
    (`tests/mock/ds2431_test_access.c` pulls both plus `src/onewire.c`
-   into one test object). The base suite runs 328 tests against the F0 and F1
-   mocks, 329 against the F3, F4, L4 and H7 backends (the F4 target also builds
+   into one test object). The base suite runs 329 tests against the F0 and F1
+   mocks, 330 against the F3, F4, L4 and H7 backends (the F4 target also builds
    and runs its 180 MHz clock-default host variant `ds18b20_test_f4_180mhz.exe`
    as an extra; the L4 target runs its 16 MHz variant
    `ds18b20_test_l4_16mhz.exe`; the H7 target runs its 64 MHz and 480/240 MHz
    variants `ds18b20_test_h7_64mhz.exe` and
-   `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 330 against G0
+   `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 331 against G0
    (which adds two DMAMUX request-routing tests) and F7 (which adds the
    console-baud test and the clock-failure-stage test; the F7 target also runs
    HSI16+PLL, raw-HSI and crystal-HSE variants
    `ds18b20_test_f7_hsi216mhz.exe`, `ds18b20_test_f7_16mhz.exe` and
-   `ds18b20_test_f7_crystal216mhz.exe`, same count), 331 against G4 (same two
+   `ds18b20_test_f7_crystal216mhz.exe`, same count), 332 against G4 (same two
    DMAMUX tests plus the G4 console-baud test; the 16 MHz variant
-   `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 332 against H5,
+   `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 333 against H5,
    C5 and U5 (all add the two request-routing tests, a console-baud test and the
    IC4PSC check, and each runs its clock variants as extras -
    `ds18b20_test_h5_250mhz.exe` and `ds18b20_test_h5_8mhz.exe` for H5,
@@ -295,11 +302,11 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
 
 Separate opt-in builds extend the suite: `make test-active` (active-drive, 8
 tests + the 35-test DS2431 and 14-test DS2413 suites, every family),
-`make test-lowpower` (full suite + low-power WFE path: 345 tests against
-F0/F1, 346 against F3/F4/L4/H7, 347 against G0 and F7, 348 against G4, 349
+`make test-lowpower` (full suite + low-power WFE path: 346 tests against
+F0/F1, 347 against F3/F4/L4/H7, 348 against G0 and F7, 349 against G4, 350
 against H5, C5 and U5, plus the same 35 DS2431 and 14 DS2413 tests) and
-`make test-ndebug` (341 / 342 / 343 / 344 / 345 + the same 35 + 14, where F7
-sits in the 343 group, asserts off).
+`make test-ndebug` (342 / 343 / 344 / 345 / 346 + the same 35 + 14, where F7
+sits in the 344 group, asserts off).
 
 ### Does the suite actually notice a broken DMA contract?
 
@@ -431,9 +438,9 @@ differs per cell). `dirty` is sampled
 before the run writes anything and ignores `docs/stress`: a run's own output
 does not make the source tree look modified.
 
-The board is auto-detected (`STM32F103xB` reference bench, the
-`STM32H503xx`/`STM32H743xx` WeAct boards, the `STM32U585xx` U5 bench, or the
-`STM32L476xx` NUCLEO); pin it
+The board is auto-detected (`STM32F103xB` reference bench, the `STM32F030x6`
+TSSOP20 board, the `STM32F446xx`/`STM32H503xx`/`STM32H743xx` WeAct boards, the
+`STM32U585xx` U5 bench, or the `STM32L476xx` NUCLEO); pin it
 with `HIL_MCU=` - a mismatch against the attached target
 fails rather than flashing the wrong part. The H503 and F446 profiles wire
 PA11 to D1 and the F030 wires PA2: the DMA-pressure harness builds with
@@ -532,11 +539,11 @@ One truncation is expected rather than a failure: arming the capture before
 `make test-hil` means the programmer resets the previous image, often in the
 middle of a search pass. The master stops writing direction bits, the line
 goes idle and the new image starts with its own reset. Such a pass yields no
-ROMs, so there is nothing to compare and nothing is guessed; the report marks
-the exchange `обмен прерван` and keeps the transactions around it. Every other
-cut stays an error - a half-written command, a frame shorter than its command
-says, a read that stops mid-frame - and a capture with no completed
-transaction at all is FAIL. Both sides are covered in
+ROMs, so there is nothing to compare and nothing is guessed; the report
+prints `exchange interrupted` for it and keeps the transactions around it.
+Every other cut stays an error - a half-written command, a frame shorter
+than its command says, a read that stops mid-frame - and a capture with
+no completed transaction at all is FAIL. Both sides are covered in
 `tests/hil/test_la_decode.py`.
 
 The DS2431 cycle is read the same way. The function table follows the family
@@ -567,7 +574,7 @@ neither.
 The 2026-10-23 F1 bench capture is the first one that carries the proof. Both
 `2D` parts went `DE AD BE EF 01 02 03 04 -> DF AE BF F0 02 03 04 05` on the
 wire, the Read Memory after Copy returned the new row with the device's CRC,
-and the report closed with `копирование доказано` for both. The same artifact
+and the report closed with `copy proven` for both. The same artifact
 still holds a cycle from the image that preceded the flash: its baseline
 already equalled its write, so it appears only as the equal-baseline note.
 Having both cases in one report is deliberate - it shows what the note and the
@@ -576,12 +583,12 @@ proof look like.
 The same proof was repeated through the documented command, with no explicit
 `HIL_EXT`: the header recorded the profile's `-DOW_PARASITE_POWER=1`, both rows
 went `E2 B1 C2 F3 05 06 07 08 -> E3 B2 C3 F4 06 07 08 09`, and the report
-again closed with `копирование доказано`.
+again closed with `copy proven`.
 
 The report opens with the capture and log hashes, the sample rate and channel,
-the slot geometry and the `# hil:` identity, and ends with one `ИТОГ: PASS/FAIL`
-line, so a stored artifact can be re-checked and the verdict read off without
-reconstructing it from the prose above.
+the slot geometry and the `# hil:` identity, and ends with one
+`VERDICT: PASS/FAIL` line, so a stored artifact can be re-checked and the
+verdict read off without reconstructing it from the prose above.
 
 A capture also writes a `<file>.meta` sidecar next to it with the rate, channel,
 duration, tool and the SHA-256 of the samples. The decoder takes the rate from
@@ -818,6 +825,7 @@ A ready-made consumer lives in `tests/integration/platformio/` — copy that dir
     `STM32L476xx` (Cortex-M4) with `OW_MCU=STM32L476xx`;
     `STM32C552xx` (Cortex-M33) with `OW_MCU=STM32C552xx`;
     `STM32H503xx` (Cortex-M33) with `OW_MCU=STM32H503xx`;
+    `STM32U585xx` (Cortex-M33) with `OW_MCU=STM32U585xx`;
     `STM32F767xx` (Cortex-M7) with `OW_MCU=STM32F767xx`;
     `STM32H743xx` (Cortex-M7) with `OW_MCU=STM32H743xx`.
 
@@ -842,6 +850,8 @@ A ready-made consumer lives in `tests/integration/platformio/` — copy that dir
     `port/stm32c5/STM32C552CE_FLASH.ld`),
     `make OW_MCU=STM32H503xx` for the STM32H5 backend (64 MHz default clock,
     `port/stm32h5/STM32H503CB_FLASH.ld`),
+    `make OW_MCU=STM32U585xx` for the STM32U5 backend (160 MHz HSE25+PLL1
+    default clock, `port/stm32u5/STM32U585CI_FLASH.ld`),
     `make OW_MCU=STM32F767xx` for the STM32F7 backend (216 MHz default clock
     with over-drive, `port/stm32f7/STM32F767ZI_FLASH.ld`) and
     `make OW_MCU=STM32H743xx` for the STM32H7 backend (240 MHz default clock,

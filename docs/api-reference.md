@@ -36,7 +36,7 @@ void ds18b20_init(void);
 ```
 Initialize the DS18B20 driver. Enables the peripherals the backend needs (the bus
 GPIO port, TIM1 and the DMA controller — DMA1 on F0/F1/F3/G0/G4/L4, DMA2 on F4,
-GPDMA1 on H5, LPDMA1 on C5, DMA1 through DMAMUX1 on H7) and sets up the timer
+GPDMA1 on H5/U5, LPDMA1 on C5, DMA1 through DMAMUX1 on H7) and sets up the timer
 prescaler for a 1 µs resolution. System clock configuration is handled
 separately in the
 application (see `app.c`). This function does NOT start a measurement.
@@ -358,9 +358,9 @@ const uint8_t* ds18b20_device_rom(uint8_t index);
 uint8_t ds18b20_scan_index(void);
 ```
 
-Convert every discovered device in parallel. `ds18b20_scan_start()` switches the
-driver into scan mode, then `ds18b20_start_measure()` runs one round: a
-broadcast `Convert T` (Skip ROM 0xCC) so all sensors convert simultaneously,
+Convert every discovered device in parallel. `ds18b20_scan_start()` only arms
+scan mode; it does not start a round. Call `ds18b20_start_measure()` to request
+one: a broadcast `Convert T` (Skip ROM 0xCC) so all sensors convert simultaneously,
 followed by reading each one back via Match ROM in device-table order, with
 every result reported through `ds18b20_complete()`. N devices take one
 conversion wait plus N reads instead of N conversion waits. A missing device
