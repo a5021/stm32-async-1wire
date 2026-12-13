@@ -776,6 +776,16 @@ jobs:
         run: make clean && make OW_MCU=STM32L476xx
       - name: Build release (L4 backend, 16MHz raw HSI16)
         run: make clean && make OW_MCU=STM32L476xx SYSCLK_MHZ=16
+      # The F767's three clocks are separate app.c branches: 216MHz HSE8
+      # (ST-LINK MCO bypass + VOS scale 1 + over-drive + 7 WS), the same
+      # 216MHz from HSI16+PLL, and 16MHz raw HSI. Each gets its own
+      # `make clean` so the run cannot pass on the previous clock's objects.
+      - name: Build release (F7 backend, 216MHz HSE8 + over-drive default)
+        run: make clean && make OW_MCU=STM32F767xx
+      - name: Build release (F7 backend, 216MHz HSI16+PLL)
+        run: make clean && make OW_MCU=STM32F767xx EXT=-DOW_F7_PLL_HSI
+      - name: Build release (F7 backend, 16MHz raw HSI)
+        run: make clean && make OW_MCU=STM32F767xx SYSCLK_MHZ=16
       # The H503's three clocks, each its own code path in app.c: the 64MHz
       # raw-HSI default (no PLL, no crystal, no voltage-scaling change), the
       # raw 8MHz HSE (HSERDY wait + CFGR1 switch, 0 wait states) and the 250MHz

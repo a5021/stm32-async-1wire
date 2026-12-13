@@ -1049,8 +1049,9 @@ CPPCHECK_INCLUDES = -I. -Iinc -Isrc -Iexamples/app \
 CPPCHECK_SOURCES = src/ds18b20.c src/ds2431.c src/ds2413.c src/onewire.c src/ow_stats.c \
                    examples/app/app.c $(wildcard examples/*/main.c)
 CPPCHECK_DEVICES = stm32f103xb.h stm32f030x6.h stm32g031xx.h stm32f303xc.h \
-                   stm32f407xx.h stm32f446xx.h stm32g474xx.h stm32l476xx.h \
-                   stm32c552xx.h stm32h503xx.h stm32u585xx.h stm32h743xx.h
+                   stm32f407xx.h stm32f446xx.h stm32f767xx.h stm32g474xx.h \
+                   stm32l476xx.h stm32c552xx.h stm32h503xx.h stm32u585xx.h \
+                   stm32h743xx.h
 # label|defines (quoted: the shell would read the pipe and the spaces as
 # syntax, and each item must stay one word of the for list)
 CPPCHECK_PASSES = \
@@ -1060,6 +1061,9 @@ CPPCHECK_PASSES = \
 	'f3-72|-DSTM32F303xC -DOW_SYSCLK_MHZ=72 -DOW_HSE_MHZ=8 -D__GNUC__' \
 	'f4-168|-DSTM32F407xx -DOW_SYSCLK_MHZ=168 -D__GNUC__' \
 	'f446-180|-DSTM32F446xx -DOW_SYSCLK_MHZ=180 -DOW_HSE_MHZ=8 -D__GNUC__' \
+	'f7-216|-DSTM32F767xx -DOW_SYSCLK_MHZ=216 -DOW_HSE_MHZ=8 -D__GNUC__' \
+	'f7-hsi216|-DSTM32F767xx -DOW_SYSCLK_MHZ=216 -DOW_F7_PLL_HSI -D__GNUC__' \
+	'f7-16|-DSTM32F767xx -DOW_SYSCLK_MHZ=16 -D__GNUC__' \
 	'g4-170|-DSTM32G474xx -DOW_SYSCLK_MHZ=170 -D__GNUC__' \
 	'g4-16|-DSTM32G474xx -DOW_SYSCLK_MHZ=16 -D__GNUC__' \
 	'l4-80|-DSTM32L476xx -DOW_SYSCLK_MHZ=80 -D__GNUC__' \
