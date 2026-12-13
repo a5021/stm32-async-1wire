@@ -298,7 +298,7 @@ static uint8_t ow_h7_clock_failure = OW_H7_CLOCK_FAIL_NONE;
  * missing external clock stops the boot instead of hanging with a silent
  * console. */
 #define OW_CLOCK_FLAG_TIMEOUT 4000000u
-#if defined(DS18B20_TEST_HARNESS) && defined(OW_FAMILY_H7)
+#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_H7) || defined(OW_FAMILY_F7))
 /* The host mock is plain memory and cannot drop ACTVOSRDY between the supply
  * wait and a later VOS wait the way the PMU does, so the VOS stages would be
  * unreachable. Tests arm "the next matching wait fails" instead
@@ -1259,6 +1259,12 @@ void configure_system_clock(void) {
     RCC->CR |= RCC_CR_PLLON;
     OW_CLOCK_WAIT_OR_ABORT_EX(RCC->CR, RCC_CR_PLLRDY,
                               ow_f7_clock_failure = OW_F7_CLOCK_FAIL_PLL_READY;);
+    /* VOSRDY reports the *active* scale, which is only re-evaluated once the
+     * PLL runs (the same RM0390 note the F4 over-drive branch records). Check
+     * it now, before over-drive and before SYSCLK leaves HSI: a bootloader
+     * that left scale 3 would otherwise run 216MHz out of spec. */
+    OW_CLOCK_WAIT_OR_ABORT_EX(PWR->CSR1, PWR_CSR1_VOSRDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_VOS_READY;);
     /* Over-drive: ODEN -> ODRDY, then ODSWEN -> ODSWRDY (RM0410). */
     PWR->CR1 |= PWR_CR1_ODEN;
     OW_CLOCK_WAIT_OR_ABORT_EX(PWR->CSR1, PWR_CSR1_ODRDY,
@@ -1784,6 +1790,9 @@ static void app_stop_on_clock_failure(void) {
 #elif defined(OW_FAMILY_F7)
     const char* msg;
     switch (ow_f7_clock_failure) {
+    case OW_F7_CLOCK_FAIL_VOS_READY:
+        msg = "\r\nFATAL: VOS scale 1 did not reach VOSRDY after the PLL locked.\r\n";
+        break;
     case OW_F7_CLOCK_FAIL_HSE_READY:
         msg = "\r\nFATAL: HSE did not report ready. The Nucleo feeds PH0 from the ST-LINK MCO (8MHz, bypass); check the ST-LINK USB and OW_F7_HSE_BYPASS.\r\n";
         break;

@@ -1603,7 +1603,9 @@ TEST_F7_HSI_FLAG = $(TEST_F7_BASE_FLAG) -DOW_SYSCLK_MHZ=216 -DOW_F7_PLL_HSI
 TEST_F7_HSI_EXE = $(TEST_OUT)/ds18b20_test_f7_hsi216mhz.exe
 TEST_F7_16_FLAG = $(TEST_F7_BASE_FLAG) -DOW_SYSCLK_MHZ=16
 TEST_F7_16_EXE = $(TEST_OUT)/ds18b20_test_f7_16mhz.exe
-TEST_EXTRA_EXES = $(TEST_F7_HSI_EXE) $(TEST_F7_16_EXE)
+TEST_F7_CRYSTAL_FLAG = $(TEST_F7_BASE_FLAG) -DOW_SYSCLK_MHZ=216 -DOW_F7_HSE_BYPASS=0
+TEST_F7_CRYSTAL_EXE = $(TEST_OUT)/ds18b20_test_f7_crystal216mhz.exe
+TEST_EXTRA_EXES = $(TEST_F7_HSI_EXE) $(TEST_F7_16_EXE) $(TEST_F7_CRYSTAL_EXE)
 endif
 
 # Per-family suffix for the host-test artefacts, so the six families do not
@@ -1935,6 +1937,9 @@ $(TEST_F7_HSI_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c exa
 	$(HOST_CC) $(TEST_F7_HSI_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
 $(TEST_F7_16_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c $(TEST_HDRS) Makefile | $(TEST_OUT)
 	$(HOST_CC) $(TEST_F7_16_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
+# Crystal instead of the ST-LINK MCO: same 216MHz path with HSEBYP cleared.
+$(TEST_F7_CRYSTAL_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c $(TEST_HDRS) Makefile | $(TEST_OUT)
+	$(HOST_CC) $(TEST_F7_CRYSTAL_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
 
 $(TEST_LP_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c tests/test/test_lowpower.c $(TEST_HDRS) Makefile | $(TEST_OUT)
 	$(HOST_CC) $(TEST_LP_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) tests/test/test_lowpower.c examples/app/app.c -o $@
