@@ -101,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [f0, f1, f3, f4, g0, g4, l4, c5, h5, u5, h7]
+        backend: [f0, f1, f3, f4, f7, g0, g4, l4, c5, h5, u5, h7]
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -850,7 +850,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [f0, f1, f3, f4, g0, g4, l4, c5, h5, u5, h7]
+        backend: [f0, f1, f3, f4, f7, g0, g4, l4, c5, h5, u5, h7]
         include:
           - backend: f0
             mcu: STM32F030x6
@@ -860,6 +860,8 @@ jobs:
             mcu: STM32F303xC
           - backend: f4
             mcu: STM32F407xx
+          - backend: f7
+            mcu: STM32F767xx
           - backend: g0
             mcu: STM32G031xx
           - backend: g4

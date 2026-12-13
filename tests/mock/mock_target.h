@@ -10,6 +10,8 @@
 #include "stm32f3xx.h"
 #elif defined(STM32F4)
 #include "stm32f4xx.h"
+#elif defined(STM32F7)
+#include "stm32f7xx.h"
 #elif defined(STM32G0)
 #include "stm32g0xx.h"
 #elif defined(STM32G4)
@@ -53,7 +55,7 @@
  * are abstracted here. */
 #define MOCK_DMA_FEED mock_feed_ch /* feed channel storage */
 #define MOCK_DMA_CAP mock_dma1_ch4 /* capture channel storage */
-#if defined(STM32F4) || defined(STM32H7)
+#if defined(STM32F4) || defined(STM32F7) || defined(STM32H7)
 #define MOCK_DMA_FEED_EN DMA_SxCR_EN
 #define MOCK_DMA_CAP_EN DMA_SxCR_EN
 #define MOCK_DMA_CAP_MSIZE_0 DMA_SxCR_MSIZE_0

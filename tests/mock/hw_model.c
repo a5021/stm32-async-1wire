@@ -15,6 +15,9 @@ void hw_tim_update_event(void) {
 #if defined(STM32H7)
 #include "system_stm32h7xx.h"
 #endif
+#if defined(STM32F7)
+#include "system_stm32f7xx.h"
+#endif
 
 TIM1_TypeDef mock_tim1;
 DMA1_Channel_TypeDef mock_dma1_ch4;
@@ -25,6 +28,9 @@ GPIO_TypeDef mock_gpioe; /* C5 backend only: busy LED on PE2 (app.c) */
 #endif
 RCC_TypeDef mock_rcc;
 USART_TypeDef mock_usart1;
+#if defined(STM32F7)
+USART_TypeDef mock_usart3; /* F7 backend only: ST-LINK VCP console */
+#endif
 #if OW_LOW_POWER
 SCB_Type mock_scb; /* low-power WFE path: SEVONPEND lives in SCB.SCR */
 #endif
@@ -34,6 +40,13 @@ DMAMUX_Channel_TypeDef mock_dmamux_ch3; /* G0/G4/H7 backends: DMAMUX routing */
 #endif
 #if defined(STM32G0)
 SYSCFG_TypeDef mock_syscfg; /* G0 backend only */
+#endif
+#if (defined(STM32H7) || defined(STM32F7)) && defined(DS18B20_TEST_HARNESS)
+/* Bounded-wait arming: the next `allow` matching waits pass, then one fails. */
+static uint8_t s_h7_wait_armed;
+static uint32_t s_h7_wait_mask;
+static uint32_t s_h7_wait_value;
+static uint32_t s_h7_wait_allow;
 #endif
 #if defined(STM32H7)
 SYSCFG_TypeDef mock_syscfg; /* H7 Rev V VOS0 overdrive control */
@@ -45,11 +58,6 @@ uint32_t SystemD2Clock;
  * from OW_SYSCLK_MHZ / OW_TIM1_MHZ" (the historical behaviour). */
 static uint32_t s_h7_core_hz_override;
 static uint32_t s_h7_d2_hz_override;
-/* Bounded-wait arming: the next `allow` matching waits pass, then one fails. */
-static uint8_t s_h7_wait_armed;
-static uint32_t s_h7_wait_mask;
-static uint32_t s_h7_wait_value;
-static uint32_t s_h7_wait_allow;
 void SystemCoreClockUpdate(void) {
     SystemCoreClock = s_h7_core_hz_override;
     if (SystemCoreClock == 0u) {
@@ -70,10 +78,27 @@ void SystemCoreClockUpdate(void) {
 }
 #endif
 #endif
+#if defined(STM32F7)
+#if defined(DS18B20_TEST_HARNESS)
+uint32_t SystemCoreClock;
+void SystemCoreClockUpdate(void) {
+#if defined(OW_SYSCLK_MHZ)
+    SystemCoreClock = (uint32_t)OW_SYSCLK_MHZ * 1000000u;
+#else
+    SystemCoreClock = 16000000u;
+#endif
+}
+#endif
+#endif
 #if defined(STM32F4)
 DMA_TypeDef mock_dma2; /* F4 backend only */
 FLASH_TypeDef mock_flash; /* F4 backend only: clock-latency register */
 PWR_TypeDef mock_pwr; /* F4 backend only: over-drive, the F446 180MHz path */
+#endif
+#if defined(STM32F7)
+DMA_TypeDef mock_dma2; /* F7 backend only: flag retire in LIFCR/HIFCR */
+FLASH_TypeDef mock_flash; /* F7 backend only: clock-latency register */
+PWR_TypeDef mock_pwr; /* F7 backend only: VOS scale 1 and over-drive */
 #endif
 #if defined(STM32H7)
 DMA_TypeDef mock_dma1; /* H7 backend only: flag retire in LIFCR */
@@ -115,7 +140,7 @@ void mock_wfe_hook(void) {
     }
 }
 
-#if defined(STM32H7) && defined(DS18B20_TEST_HARNESS)
+#if (defined(STM32H7) || defined(STM32F7)) && defined(DS18B20_TEST_HARNESS)
 void mock_wait_fail_after(uint32_t mask, uint32_t value, uint32_t allow) {
     s_h7_wait_armed = 1u;
     s_h7_wait_mask = mask;
@@ -134,10 +159,12 @@ uint8_t mock_wait_should_fail(uint32_t mask, uint32_t value) {
     return 1u;
 }
 
+#if defined(STM32H7)
 void mock_set_clock_hz(uint32_t core_hz, uint32_t d2_hz) {
     s_h7_core_hz_override = core_hz;
     s_h7_d2_hz_override = d2_hz;
 }
+#endif
 #endif
 /* --- truncated 32-bit DMA address -> real host pointer table ---
  * The mock models what the silicon sees: CMAR/CPAR are 32-bit registers, so
@@ -267,10 +294,14 @@ void hw_reset_all(void) {
     /* USART TXE is set by hardware when the transmit buffer is empty —
      * that is the reset/power-on state.  Pre-set it so ow_tx_char() does
      * not spin-wait in host tests. */
-#if defined(STM32G0) || defined(STM32F0) || defined(STM32F3) || defined(STM32G4) || defined(STM32L4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
+#if defined(STM32G0) || defined(STM32F0) || defined(STM32F3) || defined(STM32G4) || defined(STM32L4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32F7) || defined(STM32H7)
     mock_usart1.ISR = 0x00000080u; /* USART_ISR_TXE / USART_ISR_TXE_TXFNF */
 #else
     mock_usart1.SR = 0x00000080u; /* USART_SR_TXE */
+#endif
+#if defined(STM32F7)
+    mock_usart3 = (USART_TypeDef){0};
+    mock_usart3.ISR = 0x00000080u; /* USART_ISR_TXE */
 #endif
 #if defined(STM32G0) || defined(STM32G4) || defined(STM32H7)
     mock_dmamux_ch2 = (DMAMUX_Channel_TypeDef){0};
@@ -312,6 +343,20 @@ void hw_reset_all(void) {
      * start clear too, so a clock test that forgets to enable OD blocks on the
      * first wait instead of passing by accident. */
     mock_pwr = (PWR_TypeDef){0};
+#endif
+#if defined(STM32F7)
+    mock_dma2 = (DMA_TypeDef){0};
+    mock_flash = (FLASH_TypeDef){0};
+    /* VOS/OD ready flags start clear: the clock test presets exactly the ones
+     * the path it exercises waits on, so a missing wait blocks instead of
+     * passing by accident. */
+    mock_pwr = (PWR_TypeDef){0};
+#if defined(DS18B20_TEST_HARNESS)
+    s_h7_wait_armed = 0u;
+    s_h7_wait_mask = 0u;
+    s_h7_wait_value = 0u;
+    s_h7_wait_allow = 0u;
+#endif
 #endif
 #if defined(STM32H7)
     mock_dma1 = (DMA_TypeDef){0};

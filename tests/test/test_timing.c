@@ -12,7 +12,7 @@
 #include "mock_target.h"
 #include "onewire.h"
 #include "unity.h"
-#if defined(STM32F4) || defined(STM32G4) || defined(STM32L4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
+#if defined(STM32F4) || defined(STM32F7) || defined(STM32G4) || defined(STM32L4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
 #include "app.h" /* configure_system_clock() test surface */
 #endif
 
@@ -266,6 +266,18 @@ static void h7_clock_ready(void) {
     mock_syscfg.PWRCR = SYSCFG_PWRCR_ODEN;
 }
 #endif
+#if defined(STM32F7)
+/* Everything configure_system_clock() waits on in the state the 216MHz path
+ * reaches when it succeeds: source ready, PLL locked, VOS active and both
+ * over-drive stages acknowledged, SYSCLK already reported as PLL. A failure
+ * test presets this, then removes exactly the flag (or arms the bounded wait)
+ * whose stage it pins. */
+static void f7_clock_ready(void) {
+    mock_rcc.CR = RCC_CR_HSIRDY | RCC_CR_HSERDY | RCC_CR_PLLRDY;
+    mock_rcc.CFGR = RCC_CFGR_SWS_PLL;
+    mock_pwr.CSR1 = PWR_CSR1_VOSRDY | PWR_CSR1_ODRDY | PWR_CSR1_ODSWRDY;
+}
+#endif
 
 void test_apb_prescaler_div1_for_tim1(void) {
     hw_reset_all();
@@ -341,6 +353,46 @@ void test_apb_prescaler_div1_for_tim1(void) {
     TEST_ASSERT_EQUAL_UINT32(
         (OW_SYSCLK_MHZ) * 2u,
         (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLN_Pos) & 0x1FFu);
+#endif
+#elif defined(STM32F7)
+    f7_clock_ready();
+    configure_system_clock();
+    TEST_ASSERT_EQUAL_UINT8(1, app_clock_ok());
+#if (OW_SYSCLK_MHZ) == 216
+    /* PWR clock on, VOS scale 1 (0b11, not VOS_0 alone), both over-drive
+     * halves enabled, 7 wait states + prefetch + ART. */
+    TEST_ASSERT_EQUAL_UINT32(RCC_APB1ENR_PWREN, mock_rcc.APB1ENR & RCC_APB1ENR_PWREN);
+    TEST_ASSERT_EQUAL_UINT32(3u << PWR_CR1_VOS_Pos, mock_pwr.CR1 & PWR_CR1_VOS);
+    TEST_ASSERT_EQUAL_UINT32(PWR_CR1_ODEN, mock_pwr.CR1 & PWR_CR1_ODEN);
+    TEST_ASSERT_EQUAL_UINT32(PWR_CR1_ODSWEN, mock_pwr.CR1 & PWR_CR1_ODSWEN);
+    TEST_ASSERT_EQUAL_UINT32(FLASH_ACR_PRFTEN | FLASH_ACR_ARTEN | FLASH_ACR_LATENCY_7WS,
+                             mock_flash.ACR);
+    /* APB1 /4 = 54MHz, APB2 /2 = 108MHz; TIM1 = 2 x PCLK2 = 216MHz. */
+    TEST_ASSERT_EQUAL_UINT32(RCC_CFGR_PPRE1_DIV4, mock_rcc.CFGR & RCC_CFGR_PPRE1_Msk);
+    TEST_ASSERT_EQUAL_UINT32(RCC_CFGR_PPRE2_DIV2, mock_rcc.CFGR & RCC_CFGR_PPRE2_Msk);
+#if defined(OW_F7_PLL_HSI)
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_rcc.PLLCFGR & RCC_PLLCFGR_PLLSRC_HSE);
+    TEST_ASSERT_EQUAL_UINT32(16u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLM_Pos) & 0x3Fu);
+    TEST_ASSERT_BITS_LOW(RCC_CR_HSEBYP | RCC_CR_HSEON, mock_rcc.CR);
+#else
+    TEST_ASSERT_EQUAL_UINT32(RCC_PLLCFGR_PLLSRC_HSE, mock_rcc.PLLCFGR & RCC_PLLCFGR_PLLSRC_HSE);
+    TEST_ASSERT_EQUAL_UINT32(OW_HSE_MHZ, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLM_Pos) & 0x3Fu);
+#if OW_F7_HSE_BYPASS
+    TEST_ASSERT_BITS_HIGH(RCC_CR_HSEBYP, mock_rcc.CR);
+#else
+    TEST_ASSERT_BITS_LOW(RCC_CR_HSEBYP, mock_rcc.CR);
+#endif
+#endif
+    TEST_ASSERT_EQUAL_UINT32(432u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLN_Pos) & 0x1FFu);
+    TEST_ASSERT_EQUAL_UINT32(0u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLP_Pos) & 0x3u);
+    TEST_ASSERT_EQUAL_UINT32(9u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLQ_Pos) & 0xFu);
+    TEST_ASSERT_EQUAL_UINT32(2u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLR_Pos) & 0x7u);
+#else
+    /* Raw HSI16: 0 wait states + prefetch/ART, no over-drive, APB /1. */
+    TEST_ASSERT_EQUAL_UINT32(FLASH_ACR_PRFTEN | FLASH_ACR_ARTEN, mock_flash.ACR);
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_pwr.CR1 & (PWR_CR1_ODEN | PWR_CR1_ODSWEN));
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_rcc.CFGR & RCC_CFGR_PPRE1_Msk);
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_rcc.CFGR & RCC_CFGR_PPRE2_Msk);
 #endif
 #elif defined(STM32G0)
     /* G0: single APB bus — PPRE must be /1 (field = 0) */
@@ -910,6 +962,91 @@ void test_console_baud_divisor(void) {
 }
 #endif /* STM32F4 */
 
+#if defined(STM32F7)
+/*-------------------------------------------------------------
+ *  F7 console divisor: USART3 rides APB1, so PCLK1 = 54MHz at 216MHz
+ *  (PPRE1=/4) and 16MHz on the raw-HSI bring-up clock. The BRR write
+ *  lives in hardware_init(), which no host build compiles, so this
+ *  pins the app.h value the target actually programs.
+ *-------------------------------------------------------------*/
+void test_f7_console_baud_divisor(void) {
+    uint32_t pclk1_expected = ((OW_SYSCLK_MHZ) == 216) ? 54u : 16u;
+    uint32_t brr_expected = (pclk1_expected * 1000000u + 57600u) / 115200u;
+    TEST_ASSERT_EQUAL_UINT32(pclk1_expected, (uint32_t)OW_F7_PCLK1_MHZ);
+    TEST_ASSERT_EQUAL_UINT32(brr_expected, (uint32_t)OW_F7_CONSOLE_BRR);
+    TEST_ASSERT_TRUE(brr_expected > 50u && brr_expected < 2000u);
+}
+#endif /* STM32F7 */
+
+#if defined(STM32F7) && (OW_SYSCLK_MHZ) == 216
+/* Every bounded wait in the F7 216MHz path must abort and name its stage. The
+ * mock presets the ready flags, so without this test a rewrite could drop a
+ * wait entirely and still pass the success-path clock test. */
+static void f7_expect_failure(uint8_t stage) {
+    TEST_ASSERT_EQUAL_UINT8(0, app_clock_ok());
+    TEST_ASSERT_EQUAL_UINT8(stage, app_f7_clock_failure());
+}
+void test_f7_clock_failure_stages(void) {
+    /* Source never reports ready. */
+    hw_reset_all();
+    f7_clock_ready();
+#if defined(OW_F7_PLL_HSI)
+    mock_rcc.CR &= ~RCC_CR_HSIRDY;
+    mock_wait_fail_after(RCC_CR_HSIRDY, RCC_CR_HSIRDY, 0);
+#else
+    mock_rcc.CR &= ~RCC_CR_HSERDY;
+    mock_wait_fail_after(RCC_CR_HSERDY, RCC_CR_HSERDY, 0);
+#endif
+    configure_system_clock();
+#if defined(OW_F7_PLL_HSI)
+    f7_expect_failure(OW_F7_CLOCK_FAIL_HSI_READY);
+#else
+    f7_expect_failure(OW_F7_CLOCK_FAIL_HSE_READY);
+#endif
+    /* PLL never locks. */
+    hw_reset_all();
+    f7_clock_ready();
+    mock_rcc.CR &= ~RCC_CR_PLLRDY;
+    mock_wait_fail_after(RCC_CR_PLLRDY, RCC_CR_PLLRDY, 0);
+    configure_system_clock();
+    f7_expect_failure(OW_F7_CLOCK_FAIL_PLL_READY);
+    /* VOSRDY does not follow the PLL. */
+    hw_reset_all();
+    f7_clock_ready();
+    mock_pwr.CSR1 &= ~PWR_CSR1_VOSRDY;
+    mock_wait_fail_after(PWR_CSR1_VOSRDY, PWR_CSR1_VOSRDY, 0);
+    configure_system_clock();
+    f7_expect_failure(OW_F7_CLOCK_FAIL_VOS_READY);
+    /* Over-drive enable never acknowledges. */
+    hw_reset_all();
+    f7_clock_ready();
+    mock_pwr.CSR1 &= ~PWR_CSR1_ODRDY;
+    mock_wait_fail_after(PWR_CSR1_ODRDY, PWR_CSR1_ODRDY, 0);
+    configure_system_clock();
+    f7_expect_failure(OW_F7_CLOCK_FAIL_OD_READY);
+    /* Over-drive switching never acknowledges. ODSWRDY and HSERDY are both
+     * bit 17, and the seam matches on the bit value only: let the HSE wait
+     * pass first, then fail the ODSW one. The HSI build has no HSE wait. */
+    hw_reset_all();
+    f7_clock_ready();
+    mock_pwr.CSR1 &= ~PWR_CSR1_ODSWRDY;
+#if defined(OW_F7_PLL_HSI)
+    mock_wait_fail_after(PWR_CSR1_ODSWRDY, PWR_CSR1_ODSWRDY, 0);
+#else
+    mock_wait_fail_after(PWR_CSR1_ODSWRDY, PWR_CSR1_ODSWRDY, 1);
+#endif
+    configure_system_clock();
+    f7_expect_failure(OW_F7_CLOCK_FAIL_ODSW_READY);
+    /* SYSCLK never reports the PLL as its source. */
+    hw_reset_all();
+    f7_clock_ready();
+    mock_rcc.CFGR = 0u;
+    mock_wait_fail_after(RCC_CFGR_SWS, RCC_CFGR_SWS_PLL, 0);
+    configure_system_clock();
+    f7_expect_failure(OW_F7_CLOCK_FAIL_SYSCLK_SWITCH);
+}
+#endif
+
 #if defined(STM32G4)
 /*-------------------------------------------------------------
  *  The console UART divisor must follow the APB prescalers.
@@ -1078,6 +1215,12 @@ void run_test_timing(void) {
     TEST_RUN(test_ic4f_matches_the_documented_tier);
 #if defined(STM32F4)
     TEST_RUN(test_console_baud_divisor);
+#endif
+#if defined(STM32F7)
+    TEST_RUN(test_f7_console_baud_divisor);
+#if (OW_SYSCLK_MHZ) == 216
+    TEST_RUN(test_f7_clock_failure_stages);
+#endif
 #endif
 #if defined(STM32G4)
     TEST_RUN(test_g4_console_baud_divisor);

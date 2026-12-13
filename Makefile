@@ -46,12 +46,14 @@ CMSIS_DEVICE_DIR = CMSIS/device
 # Define the C source files, assembly source file, linker script, and preprocessor definitions
 # OW_MCU selects one exact STMicroelectronics device macro and is the primary
 # selector: f0 STM32F030x6, f1 STM32F103xB, f3 STM32F303xC, f4 STM32F407xx /
-# STM32F401xC / STM32F446xx, g0 STM32G031xx, g4 STM32G474xx,
+# STM32F401xC / STM32F446xx, f7 STM32F767xx, g0 STM32G031xx, g4 STM32G474xx,
 # l4 STM32L476xx, h5 STM32H503xx, h7 STM32H743xx.
 #   make OW_MCU=STM32F030x6
 #   make OW_MCU=STM32L476xx APP=1_basic SYSCLK_MHZ=16
 #   make OW_MCU=STM32H503xx APP=2_device_search SYSCLK_MHZ=250 HSE_MHZ=8
 #   make OW_MCU=STM32H743xx APP=2_device_search SYSCLK_MHZ=480 TIM1_MHZ=240
+#   make OW_MCU=STM32F767xx APP=2_device_search
+#   make OW_MCU=STM32F767xx APP=6_statistics EXT="-DOW_F7_PLL_HSI -DOW_PARASITE_POWER=1"
 # OW_TARGET selects the MCU family and remains accepted for compatibility:
 # f0 (STM32F030x6), f1 (STM32F103xB, default),
 # f3 (STM32F303xC), f4 (STM32F407xx / STM32F401 family), g0 (STM32G031xx),
@@ -78,7 +80,7 @@ CMSIS_DEVICE_DIR = CMSIS/device
 # compatibility, but when OW_MCU is set they must either be unset or agree
 # with it. Board-level defaults stay in the selected chips/<part>.mk for now.
 OW_MCU ?=
-OW_KNOWN_MCUS = STM32F030x6 STM32F103xB STM32F303xC STM32F407xx STM32F401xC STM32F446xx STM32G031xx STM32G474xx STM32L476xx STM32C552xx STM32H503xx STM32U585xx STM32H743xx
+OW_KNOWN_MCUS = STM32F030x6 STM32F103xB STM32F303xC STM32F407xx STM32F401xC STM32F446xx STM32F767xx STM32G031xx STM32G474xx STM32L476xx STM32C552xx STM32H503xx STM32U585xx STM32H743xx
 OW_MCU_TARGET_STM32F030x6 = f0
 OW_MCU_CHIP_STM32F030x6 = f030x6
 OW_MCU_TARGET_STM32F103xB = f1
@@ -91,6 +93,8 @@ OW_MCU_TARGET_STM32F401xC = f4
 OW_MCU_CHIP_STM32F401xC = f401xc
 OW_MCU_TARGET_STM32F446xx = f4
 OW_MCU_CHIP_STM32F446xx = f446xx
+OW_MCU_TARGET_STM32F767xx = f7
+OW_MCU_CHIP_STM32F767xx = f767zi
 OW_MCU_TARGET_STM32G031xx = g0
 OW_MCU_CHIP_STM32G031xx = g031xx
 OW_MCU_TARGET_STM32G474xx = g4
@@ -144,11 +148,11 @@ endif
 # worse than not building at all. An explicitly empty OW_TARGET is still an
 # error; only an unset OW_TARGET receives the F1 default. A typo such as
 # OW_TARGET=f401-84 therefore cannot silently compile a Blue Pill.
-OW_KNOWN_TARGETS = f0 f1 f3 f4 g0 g4 l4 c5 h5 u5 h7
+OW_KNOWN_TARGETS = f0 f1 f3 f4 f7 g0 g4 l4 c5 h5 u5 h7
 # Host-test families: every backend has a register mock and runs the full
 # suite. test-all-families walks this list, so a new backend is added here
 # once its mock exists.
-OW_HOST_TEST_TARGETS = f0 f1 f3 f4 g0 g4 l4 c5 h5 u5 h7
+OW_HOST_TEST_TARGETS = f0 f1 f3 f4 f7 g0 g4 l4 c5 h5 u5 h7
 ifeq ($(filter $(OW_TARGET),$(OW_KNOWN_TARGETS)),)
 $(error OW_TARGET='$(OW_TARGET)' is not a known family. Use one of: $(OW_KNOWN_TARGETS))
 endif
@@ -182,6 +186,9 @@ SRC = $(CMSIS_DEVICE_DIR)/system_stm32u5xx.c examples/$(APP)/main.c src/onewire.
 # TZEN setting) makes the CMSIS aliases resolve to the *_S peripherals, so the
 # port does not depend on the option-byte state of the part.
 MCU = -mcpu=cortex-m33 -mthumb -mcmse
+else ifeq ($(OW_TARGET),f7)
+SRC = $(CMSIS_DEVICE_DIR)/system_stm32f7xx.c examples/$(APP)/main.c src/onewire.c src/ds18b20.c src/ds2431.c src/ds2431_txn.c src/ds2413.c examples/app/app.c src/ow_stats.c examples/app/syscall.c
+MCU = -mcpu=cortex-m7 -mthumb
 else ifeq ($(OW_TARGET),h7)
 SRC = $(CMSIS_DEVICE_DIR)/system_stm32h7xx.c examples/$(APP)/main.c src/onewire.c src/ds18b20.c src/ds2431.c src/ds2431_txn.c src/ds2413.c examples/app/app.c src/ow_stats.c examples/app/syscall.c
 MCU = -mcpu=cortex-m7 -mthumb
@@ -210,6 +217,8 @@ else ifeq ($(OW_TARGET),h5)
 OW_CHIP ?= h503cb
 else ifeq ($(OW_TARGET),u5)
 OW_CHIP ?= u585ci
+else ifeq ($(OW_TARGET),f7)
+OW_CHIP ?= f767zi
 else ifeq ($(OW_TARGET),h7)
 OW_CHIP ?= h743vi
 else
@@ -317,9 +326,9 @@ ifdef HSE_MHZ
 DEF += -DOW_HSE_MHZ=$(HSE_MHZ)
 endif
 
-# The C5/U5 system file's SystemCoreClockUpdate() needs the crystal value.
+# The C5/U5/F7 system file's SystemCoreClockUpdate() needs the crystal value.
 # The part file owns the board default; HSE_MHZ= overrides it.
-ifneq ($(filter c5 u5,$(OW_TARGET)),)
+ifneq ($(filter c5 u5 f7,$(OW_TARGET)),)
 DEF += -DHSE_VALUE=$(if $(HSE_MHZ),$(HSE_MHZ),$(CHIP_HSE_MHZ))000000
 endif
 
@@ -482,6 +491,7 @@ F0_URL = $(ST_URL)cmsis_device_f0/$(CMSIS_DEVICE_REF_F0)
 F1_URL = $(ST_URL)cmsis_device_f1/$(CMSIS_DEVICE_REF_F1)
 F3_URL = $(ST_URL)cmsis-device-f3/$(CMSIS_DEVICE_REF_F3)
 F4_URL = $(ST_URL)cmsis_device_f4/$(CMSIS_DEVICE_REF_F4)
+F7_URL = $(ST_URL)cmsis-device-f7/$(CMSIS_DEVICE_REF_F7)
 G0_URL = $(ST_URL)cmsis_device_g0/$(CMSIS_DEVICE_REF_G0)
 G4_URL = $(ST_URL)cmsis_device_g4/$(CMSIS_DEVICE_REF_G4)
 L4_URL = $(ST_URL)cmsis_device_l4/$(CMSIS_DEVICE_REF_L4)
@@ -495,6 +505,7 @@ SVD_URL_F303 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSI
 SVD_URL_F4 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32F407.svd
 SVD_URL_F401 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32F401.svd
 SVD_URL_F446 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32F446.svd
+SVD_URL_F7 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32F7x7.svd
 SVD_URL_G0 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32G031.svd
 SVD_URL_G4 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32G474xx.svd
 SVD_URL_L4 = https://raw.githubusercontent.com/cmsis-svd/cmsis-svd-data/$(CMSIS_SVD_REF)/data/STMicro/STM32L4x6.svd
@@ -524,6 +535,15 @@ CMSIS_CORE_HEADERS = $(CMSIS_CORE_DIR)/core_cm4.h \
 CMSIS_DEVICE_FAMILY_HDR = stm32f4xx.h
 CMSIS_SYSTEM_HDR = system_stm32f4xx.h
 CMSIS_SYSTEM_SRC = system_stm32f4xx.c
+else ifeq ($(OW_TARGET),f7)
+# Cortex-M7: core_cm7.h pulls in mpu_armv7.h unconditionally, and
+# cachel1_armv7.h for the L1 cache maintenance helpers.
+CMSIS_CORE_HEADERS = $(CMSIS_CORE_DIR)/core_cm7.h \
+                     $(CMSIS_CORE_DIR)/cachel1_armv7.h \
+                     $(CMSIS_CORE_DIR)/mpu_armv7.h
+CMSIS_DEVICE_FAMILY_HDR = stm32f7xx.h
+CMSIS_SYSTEM_HDR = system_stm32f7xx.h
+CMSIS_SYSTEM_SRC = system_stm32f7xx.c
 else ifeq ($(OW_TARGET),f3)
 # Same as F4: a Cortex-M4, so core_cm4.h pulls in mpu_armv7.h unconditionally.
 CMSIS_CORE_HEADERS = $(CMSIS_CORE_DIR)/core_cm4.h \
@@ -685,6 +705,14 @@ CMSIS_DOWNLOADS_F4 = \
   startup_stm32f407xx.s|$(CMSIS_DEVICE_DIR)|$(F4_URL)/Source/Templates/gcc/startup_stm32f407xx.s \
   startup_stm32f401xc.s|$(CMSIS_DEVICE_DIR)|$(F4_URL)/Source/Templates/gcc/startup_stm32f401xc.s \
   startup_stm32f446xx.s|$(CMSIS_DEVICE_DIR)|$(F4_URL)/Source/Templates/gcc/startup_stm32f446xx.s
+# cmsis-device-f7 headers and sources (Apache 2.0). The repository spells its
+# name with a hyphen, like cmsis-device-f3.
+CMSIS_DOWNLOADS_F7 = \
+  stm32f7xx.h|$(CMSIS_DEVICE_DIR)|$(F7_URL)/Include/stm32f7xx.h \
+  stm32f767xx.h|$(CMSIS_DEVICE_DIR)|$(F7_URL)/Include/stm32f767xx.h \
+  system_stm32f7xx.h|$(CMSIS_DEVICE_DIR)|$(F7_URL)/Include/system_stm32f7xx.h \
+  system_stm32f7xx.c|$(CMSIS_DEVICE_DIR)|$(F7_URL)/Source/Templates/system_stm32f7xx.c \
+  startup_stm32f767xx.s|$(CMSIS_DEVICE_DIR)|$(F7_URL)/Source/Templates/gcc/startup_stm32f767xx.s
 # cmsis_device_g0 headers and sources (Apache 2.0)
 CMSIS_DOWNLOADS_G0 = \
   stm32g0xx.h|$(CMSIS_DEVICE_DIR)|$(G0_URL)/Include/stm32g0xx.h \
@@ -749,6 +777,7 @@ CMSIS_DOWNLOADS_SVD = \
   STM32F407.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_F4) \
   STM32F401.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_F401) \
   STM32F446.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_F446) \
+  STM32F7x7.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_F7) \
   STM32G031.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_G0) \
   STM32G474xx.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_G4) \
   STM32L4x6.svd|$(CMSIS_DEVICE_DIR)|$(SVD_URL_L4) \
@@ -757,7 +786,7 @@ CMSIS_DOWNLOADS_SVD = \
 
 CMSIS_DOWNLOADS = $(CMSIS_DOWNLOADS_CORE) $(CMSIS_DOWNLOADS_F0) \
                  $(CMSIS_DOWNLOADS_F1) $(CMSIS_DOWNLOADS_F3) \
-                 $(CMSIS_DOWNLOADS_F4) $(CMSIS_DOWNLOADS_G0) \
+                 $(CMSIS_DOWNLOADS_F4) $(CMSIS_DOWNLOADS_F7) $(CMSIS_DOWNLOADS_G0) \
                  $(CMSIS_DOWNLOADS_G4) $(CMSIS_DOWNLOADS_L4) \
                  $(CMSIS_DOWNLOADS_C5) $(CMSIS_DOWNLOADS_H5) \
                  $(CMSIS_DOWNLOADS_U5) $(CMSIS_DOWNLOADS_H7) \
@@ -828,7 +857,7 @@ clean-deps:
 # tests/check_mock_headers.sh means adding one here too. Flat target:part pairs
 # because a foreach nested inside another cannot resolve MOCK_CHECK_PARTS_$(t)
 # - the inner reference expands before t is bound and comes out empty.
-MOCK_CHECK_PARTS = f0:f030x6 f1:f103xb f3:f303xc f4:f407xx f4:f446xx g0:g031xx g4:g474cb l4:l476rg c5:c552ce h5:h503cb u5:u585ci h7:h743vi
+MOCK_CHECK_PARTS = f0:f030x6 f1:f103xb f3:f303xc f4:f407xx f4:f446xx f7:f767zi g0:g031xx g4:g474cb l4:l476rg c5:c552ce h5:h503cb u5:u585ci h7:h743vi
 test-mocks:
 	$(foreach tp,$(MOCK_CHECK_PARTS),$(MAKE) OW_TARGET=$(word 1,$(subst :, ,$(tp))) OW_CHIP=$(word 2,$(subst :, ,$(tp))) download-deps &&) true
 	@sh tests/check_mock_headers.sh
@@ -984,6 +1013,7 @@ deps-all:
 	@$(MAKE) --no-print-directory OW_MCU=STM32F303xC download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32F407xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32F446xx download-deps
+	@$(MAKE) --no-print-directory OW_MCU=STM32F767xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32G031xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32G474xx download-deps
 	@$(MAKE) --no-print-directory OW_MCU=STM32L476xx download-deps
@@ -1444,6 +1474,9 @@ TEST_EXE = $(TEST_OUT)/ds18b20_test_f3.exe
 else ifeq ($(OW_TARGET),f4)
 TEST_PORT_FLAG = -DSTM32F4
 TEST_EXE = $(TEST_OUT)/ds18b20_test_f4.exe
+else ifeq ($(OW_TARGET),f7)
+TEST_PORT_FLAG = -DSTM32F7
+TEST_EXE = $(TEST_OUT)/ds18b20_test_f7.exe
 else ifeq ($(OW_TARGET),g0)
 TEST_PORT_FLAG = -DSTM32G0
 TEST_EXE = $(TEST_OUT)/ds18b20_test_g0.exe
@@ -1577,6 +1610,21 @@ TEST_H7_480_FLAG = $(TEST_H7_BASE_FLAG) -DOW_SYSCLK_MHZ=480 -DOW_TIM1_MHZ=240
 TEST_H7_480_EXE = $(TEST_OUT)/ds18b20_test_h7_480_240mhz.exe
 TEST_EXTRA_EXES = $(TEST_H7_64_EXE) $(TEST_H7_480_EXE)
 endif
+# F7 carries two extra clocks besides the HSE 216MHz default: the same 216MHz
+# from HSI16+PLL (a different PLL source, same over-drive/latency path) and the
+# 16MHz raw-HSI bring-up clock (no PLL, no over-drive, no prescalers). One
+# suite, three clocks, so the per-clock asserts in test_timing.c are compiled
+# and run at all.
+ifneq ($(filter f7,$(OW_TARGET)),)
+TEST_F7_BASE_FLAG = $(filter-out -DOW_SYSCLK_MHZ=%,$(TEST_FLAG))
+TEST_F7_HSI_FLAG = $(TEST_F7_BASE_FLAG) -DOW_SYSCLK_MHZ=216 -DOW_F7_PLL_HSI
+TEST_F7_HSI_EXE = $(TEST_OUT)/ds18b20_test_f7_hsi216mhz.exe
+TEST_F7_16_FLAG = $(TEST_F7_BASE_FLAG) -DOW_SYSCLK_MHZ=16
+TEST_F7_16_EXE = $(TEST_OUT)/ds18b20_test_f7_16mhz.exe
+TEST_F7_CRYSTAL_FLAG = $(TEST_F7_BASE_FLAG) -DOW_SYSCLK_MHZ=216 -DOW_F7_HSE_BYPASS=0
+TEST_F7_CRYSTAL_EXE = $(TEST_OUT)/ds18b20_test_f7_crystal216mhz.exe
+TEST_EXTRA_EXES = $(TEST_F7_HSI_EXE) $(TEST_F7_16_EXE) $(TEST_F7_CRYSTAL_EXE)
+endif
 
 # Per-family suffix for the host-test artefacts, so the six families do not
 # share one output file. Defined once because three near-identical nested-if
@@ -1584,7 +1632,7 @@ endif
 # two left the active-drive and ndebug names with an unbalanced paren, which
 # only the ndebug job noticed - and it failed on CI while all five host-test
 # jobs went red on an artefact name rather than on a test.
-TEST_FAM_SUFFIX = $(if $(filter f0,$(OW_TARGET)),_f0,$(if $(filter f3,$(OW_TARGET)),_f3,$(if $(filter f4,$(OW_TARGET)),_f4,$(if $(filter g0,$(OW_TARGET)),_g0,$(if $(filter g4,$(OW_TARGET)),_g4,$(if $(filter l4,$(OW_TARGET)),_l4,$(if $(filter c5,$(OW_TARGET)),_c5,$(if $(filter h5,$(OW_TARGET)),_h5,$(if $(filter u5,$(OW_TARGET)),_u5,$(if $(filter h7,$(OW_TARGET)),_h7,))))))))))
+TEST_FAM_SUFFIX = $(if $(filter f0,$(OW_TARGET)),_f0,$(if $(filter f3,$(OW_TARGET)),_f3,$(if $(filter f4,$(OW_TARGET)),_f4,$(if $(filter f7,$(OW_TARGET)),_f7,$(if $(filter g0,$(OW_TARGET)),_g0,$(if $(filter g4,$(OW_TARGET)),_g4,$(if $(filter l4,$(OW_TARGET)),_l4,$(if $(filter c5,$(OW_TARGET)),_c5,$(if $(filter h5,$(OW_TARGET)),_h5,$(if $(filter u5,$(OW_TARGET)),_u5,$(if $(filter h7,$(OW_TARGET)),_h7,)))))))))))
 
 # --- DS2431 EEPROM driver (second 1-Wire device driver) host tests ----------
 # The DS2431 driver is compiled through tests/mock/ds2431_test_access.c (which
@@ -1648,7 +1696,7 @@ $(TEST_DS2413_EXE): $(TEST_DS2413_SRC) src/ds2413.c src/onewire.c $(TEST_HDRS) M
 TEST_LP_FLAG = $(TEST_FLAG) -DOW_LOW_POWER=1 -DMOCK_WFE_HOOK
 TEST_LP_EXE = $(TEST_OUT)/ds18b20_test_lowpower$(TEST_FAM_SUFFIX).exe
 
-TEST_CLOCK_FLAG = $(if $(filter f0,$(1)),STM32F0,$(if $(filter f3,$(1)),STM32F3,$(if $(filter f4,$(1)),STM32F4,$(if $(filter g0,$(1)),STM32G0,$(if $(filter g4,$(1)),STM32G4,$(if $(filter l4,$(1)),STM32L476xx,$(if $(filter c5,$(1)),STM32C5,$(if $(filter h5,$(1)),STM32H5,$(if $(filter u5,$(1)),STM32U5,$(if $(filter h7,$(1)),STM32H743xx,STM32F1))))))))))
+TEST_CLOCK_FLAG = $(if $(filter f0,$(1)),STM32F0,$(if $(filter f3,$(1)),STM32F3,$(if $(filter f4,$(1)),STM32F4,$(if $(filter f7,$(1)),STM32F7,$(if $(filter g0,$(1)),STM32G0,$(if $(filter g4,$(1)),STM32G4,$(if $(filter l4,$(1)),STM32L476xx,$(if $(filter c5,$(1)),STM32C5,$(if $(filter h5,$(1)),STM32H5,$(if $(filter u5,$(1)),STM32U5,$(if $(filter h7,$(1)),STM32H743xx,STM32F1)))))))))))
 # This one defaults to _f1 rather than to nothing, so the family-macro compile
 # check keeps a distinct object for the default family; $(or) supplies that only
 # when the shared suffix is empty.
@@ -1917,6 +1965,16 @@ $(TEST_H7_64_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c exam
 
 $(TEST_H7_480_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c $(TEST_HDRS) Makefile | $(TEST_OUT)
 	$(HOST_CC) $(TEST_H7_480_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
+# The F7 suite at HSI16+PLL 216MHz and at raw HSI16. Same sources and test_main,
+# only the clock source differs, so a regression in either branch cannot hide
+# behind the HSE build passing.
+$(TEST_F7_HSI_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c $(TEST_HDRS) Makefile | $(TEST_OUT)
+	$(HOST_CC) $(TEST_F7_HSI_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
+$(TEST_F7_16_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c $(TEST_HDRS) Makefile | $(TEST_OUT)
+	$(HOST_CC) $(TEST_F7_16_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
+# Crystal instead of the ST-LINK MCO: same 216MHz path with HSEBYP cleared.
+$(TEST_F7_CRYSTAL_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c $(TEST_HDRS) Makefile | $(TEST_OUT)
+	$(HOST_CC) $(TEST_F7_CRYSTAL_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) examples/app/app.c -o $@
 
 $(TEST_LP_EXE): $(TEST_SRC) src/ds18b20.c $(DS18B20_PARTS) src/onewire.c examples/app/app.c tests/test/test_lowpower.c $(TEST_HDRS) Makefile | $(TEST_OUT)
 	$(HOST_CC) $(TEST_LP_FLAG) $(TEST_INC) $(TEST_OPT) $(TEST_SRC) tests/test/test_lowpower.c examples/app/app.c -o $@

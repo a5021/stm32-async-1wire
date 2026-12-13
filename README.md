@@ -23,7 +23,7 @@ module) and the per-driver headers. The TIM1+DMA engine (`src/ow_port.h`) and
 the register-level per-family facts (`src/ow_mcu.h`) are library-internal: a
 consumer needs only `-Iinc` and never sees the port.
 
-Eleven families ship today; the verified board, wiring and clock details are in
+Twelve families ship today; the verified board, wiring and clock details are in
 [Hardware](docs/hardware.md).
 
 | Family | Verified part / board | Bus pin | DMA route | Notes |
@@ -32,6 +32,7 @@ Eleven families ship today; the verified board, wiring and clock details are in
 | STM32F1 | STM32F103C8T6 (Blue Pill) | PA10 (default AFIO) | DMA1 channels 3/4 | 72 MHz default; no `OSPEEDR` on this family |
 | STM32F3 | STM32F303VC (F3-DISCOVERY) | PA10 (AF6) | DMA1 channels 3/4 | 72 MHz HSE-bypass; bench-validated with 7 × DS18B20 |
 | STM32F4 | F407VGT6 / F401CC / F446RE | PA10 (AF1) | DMA2 streams 2/4 (`CHSEL=6`) | 16-bit feed; the F446 runs 180 MHz with the over-drive sequence |
+| STM32F7 | STM32F767ZI (NUCLEO-F767ZI) | PA10 (AF1) | DMA2 streams 2/4 (`CHSEL=6`) | 216 MHz HSE8 (ST-LINK MCO, bypass) + over-drive, or HSI16+PLL; 16-bit feed; console on USART3 PD8 (ST-LINK VCP); bench-validated with 7 × DS18B20 + DS2431 + DS2413 |
 | STM32G0 | STM32G031x6 (TSSOP20) | PA12 pad → logical PA10 | DMAMUX requests 21/23 | 64 MHz HSI16+PLL; PA11/PA12 must stay in AF mode |
 | STM32G4 | STM32G474CB (WeAct Long) | PA10 (AF6) | DMAMUX requests 43/45 | 170 MHz HSE+PLL; 8-bit feed tables |
 | STM32L4 | STM32L476RG (NUCLEO-L476RG) | PA10 (AF1) | DMA1_CSELR selection 7 | 80 MHz HSI16+PLL, no HSE; bench-validated with 7 × DS18B20 + DS2431 |
@@ -104,15 +105,16 @@ on the bus primitives.
   1-Wire slaves (DS2408, ...) can reuse it as-is — see
   [1-Wire Layer (shared)](docs/api-reference.md#1-wire-layer-shared).
   - Multi-MCU Backend: one MCU-independent core over a `ow_port_*` interface;
-    header-only backends for STM32F0, STM32F1, STM32F3, STM32F4, STM32G0,
-    STM32G4, STM32L4, STM32C5, STM32H5, STM32U5 and STM32H7, all on the shared CH3/CH4
-    scheme.
+    header-only backends for STM32F0, STM32F1, STM32F3, STM32F4, STM32F7,
+    STM32G0, STM32G4, STM32L4, STM32C5, STM32H5, STM32U5 and STM32H7, all on
+    the shared CH3/CH4 scheme.
     Select at build time with `make OW_MCU=STM32F030x6` /
     `make OW_MCU=STM32F303xC` / `make OW_MCU=STM32F407xx` /
-    `make OW_MCU=STM32G031xx` / `make OW_MCU=STM32G474xx` /
-    `make OW_MCU=STM32L476xx` / `make OW_MCU=STM32C552xx` /
-    `make OW_MCU=STM32H503xx` / `make OW_MCU=STM32U585xx` /
-    `make OW_MCU=STM32H743xx` (STM32F103xB is the default).
+    `make OW_MCU=STM32F767xx` / `make OW_MCU=STM32G031xx` /
+    `make OW_MCU=STM32G474xx` / `make OW_MCU=STM32L476xx` /
+    `make OW_MCU=STM32C552xx` / `make OW_MCU=STM32H503xx` /
+    `make OW_MCU=STM32U585xx` / `make OW_MCU=STM32H743xx`
+    (STM32F103xB is the default).
 - DS2431 EEPROM Driver: `inc/ds2431.h` + `src/ds2431.c` — the four DS2431
   commands (Read Memory 0xF0, Write/Read Scratchpad 0x0F/0xAA, Copy Scratchpad
   0x55) as non-blocking, polled state machines on the same shared 1-Wire layer

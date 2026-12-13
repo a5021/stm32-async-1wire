@@ -10,7 +10,8 @@
   and DMA topology (currently supported: STM32F030x6, STM32F103C8T6,
   STM32F303VC, STM32F407VGT6, STM32F401CC, STM32F446RE,
   STM32G031x6, STM32G474CB, STM32L476RG, STM32C552CET6, STM32H503CB,
-  STM32U585CIU6, STM32H743VI; see the per-family sections in `src/ow_mcu.h`).
+  STM32F767ZI, STM32U585CIU6, STM32H743VI; see the per-family sections in
+  `src/ow_mcu.h`).
 - Sensor: DS18B20 temperature sensor, DS2431 EEPROM and/or DS2413 dual-channel
   switch; the bundled drivers take turns owning the bus, one operation at a
   time (see
@@ -33,6 +34,7 @@
 | STM32L476 | 80 MHz HSI16+PLL (M=1, N=10, R=2, Range 1, 4 WS) | 16 MHz raw HSI16. The NUCLEO-L476RG has no HSE crystal populated, so there is deliberately no crystal clock. |
 | STM32C552CET6 | 144 MHz HSE->PSI | 48 MHz HSIDIV3 reset clock; raw 8 MHz HSE (`SYSCLK_MHZ=8`, `HSE_MHZ=8`); 8-bit feed tables |
 | STM32H503 | 64 MHz raw HSI | 8 MHz raw HSE (`SYSCLK_MHZ=8`, `HSE_MHZ=8`); 250 MHz HSE+PLL1 (M=HSE/4, N=125, P=2, VOS0, 5 WS) |
+| STM32F767ZI | 216 MHz HSE8+PLL (M=8, N=432, P=2, VOS scale 1, over-drive, 7 WS; HSE bypass from the ST-LINK MCO) | 216 MHz from HSI16 (`-DOW_F7_PLL_HSI`, M=16); 16 MHz raw HSI. Console on USART3 PD8 (ST-LINK VCP) |
 | STM32U585 | 160 MHz HSE25+PLL1 (M=5, N=64, R=2, VOS1, EPOD, 4 WS) | 16 MHz HSI16 (`SYSCLK_MHZ=16`, 1 WS). Secure build (`-mcmse`) |
 | STM32H743 | 240 MHz HSE+PLL (M=HSE/5, N=96, P=2, LDO, VOS0, 4 WS; 25 MHz crystal) | 480/240 MHz split (`SYSCLK_MHZ=480 TIM1_MHZ=240`, HPRE=/2 keeps HCLK=240 MHz) |
 

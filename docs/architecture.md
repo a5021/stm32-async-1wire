@@ -314,9 +314,9 @@ are identical across all families.
   rather than misreporting. Each backend's channel pair is read out of its own
   reference manual and recorded in the assignment's comment.
   
-All eleven families share one TIM1/DMA core in `src/ow_port.h` (F0/F1/F3/G0/G4/L4
-with DMA1 defaults, F4/H7 as thin shims overriding the DMA spelling - streams
-with per-stream CHSEL on F4, DMAMUX-routed streams without it on H7 - H5/U5 with
+All twelve families share one TIM1/DMA core in `src/ow_port.h` (F0/F1/F3/G0/G4/L4
+with DMA1 defaults, F4/F7/H7 as thin shims overriding the DMA spelling - streams
+with per-stream CHSEL on F4/F7, DMAMUX-routed streams without it on H7 - H5/U5 with
 GPDMA CTR1/CTR2/REQSEL overrides, C5 with the LPDMA spelling): DMA2's per-stream `CHSEL` mux
 travels inside the control-register word (GPDMA's `REQSEL` in CTR2 likewise),
 and the merged write+read pass is

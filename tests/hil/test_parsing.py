@@ -181,6 +181,31 @@ def test_lowpower_check():
     check("the check rejects the disabled variant (%s)" % detail, not ok)
 
 
+def test_f7_bench_profile():
+    print("the F767ZI bench profile")
+    saved_mcu, saved_ext = common.MCU, common.BUILD_EXT
+    saved_marker = common.MARKER
+    saved_env = os.environ.pop("HIL_EXT", None)
+    saved_marker_env = os.environ.pop("HIL_MARKER", None)
+    try:
+        common.select_bench("STM32F767xx")
+        check("the part macro reaches the build", common.MCU == "STM32F767xx")
+        check("the profile builds the parasite guard band",
+              "OW_PARASITE_POWER=1" in common.BUILD_EXT)
+        check("the profile uses the F767ZI part file",
+              common.chip_for("STM32F767xx") == "f767zi")
+        check("the profile's default clock is 216MHz",
+              common.sysclk_for("f767zi") == 216)
+        check("no LA marker by default (PA11 is USB FS DM)", not common.MARKER)
+    finally:
+        common.MCU, common.BUILD_EXT = saved_mcu, saved_ext
+        common.MARKER = saved_marker
+        if saved_env is not None:
+            os.environ["HIL_EXT"] = saved_env
+        if saved_marker_env is not None:
+            os.environ["HIL_MARKER"] = saved_marker_env
+
+
 def test_log_identity():
     print("the run's identity header")
     version = common.library_version()
@@ -334,6 +359,7 @@ def main():
     test_line_has()
     test_parse_measurement()
     test_census()
+    test_f7_bench_profile()
     test_log_identity()
     test_ds2431_check_follows_the_example()
     test_lowpower_check()

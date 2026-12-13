@@ -51,6 +51,7 @@ static const sysclk_auto_case_t sysclk_auto_cases[] = {
     {168000000u, 167u, TIM_CCMR2_IC4F_3},
     {170000000u, 169u, (uint32_t)(TIM_CCMR2_IC4F_0 | TIM_CCMR2_IC4F_1 | TIM_CCMR2_IC4F_3)},
     {180000000u, 179u, (uint32_t)(TIM_CCMR2_IC4F_0 | TIM_CCMR2_IC4F_1 | TIM_CCMR2_IC4F_3)},
+    {216000000u, 215u, (uint32_t)(TIM_CCMR2_IC4F_0 | TIM_CCMR2_IC4F_1 | TIM_CCMR2_IC4F_3)},
     {250000000u, 249u, (uint32_t)(TIM_CCMR2_IC4F_0 | TIM_CCMR2_IC4F_1 | TIM_CCMR2_IC4F_3)},
 };
 

@@ -10,6 +10,9 @@
 #include "stm32f3xx.h"
 #elif defined(OW_FAMILY_F4)
 #include "stm32f4xx.h"
+#elif defined(OW_FAMILY_F7)
+#include "stm32f7xx.h"
+#include "system_stm32f7xx.h"
 #elif defined(OW_FAMILY_G0)
 #include "stm32g0xx.h"
 #elif defined(OW_FAMILY_G4)
@@ -49,6 +52,14 @@ void uart_poll_tx(void) {
         uart_tx_tail = (uart_tx_tail + 1u) & UART_TX_IDX_MASK;
         // Write byte to UART data register for transmission
         USART1->TDR = b;
+    }
+#elif defined(OW_FAMILY_F7)
+    /* F7 console: USART3 on PD8 is the NUCLEO-F767ZI's ST-LINK VCP. The F7
+     * USART is v2 (ISR/TDR), not the F1/F4 SR/DR pair. */
+    if ((USART3->ISR & USART_ISR_TXE) && (uart_tx_tail != uart_tx_head)) {
+        uint8_t b = uart_tx_buf[uart_tx_tail];
+        uart_tx_tail = (uart_tx_tail + 1u) & UART_TX_IDX_MASK;
+        USART3->TDR = b;
     }
 #elif defined(OW_FAMILY_G0) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
     // G0/G4/C5/H5/H7 use the modern USART naming: TXE/TXFNF lives in ISR, data in TDR
@@ -202,7 +213,7 @@ void ow_stats_tx_enqueue(char c) {
  * against the RCC and FLASH mocks. hardware_init/app_init/ds18b20_busy stay
  * target-only. */
 
-#if !defined(DS18B20_TEST_HARNESS) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
+#if !defined(DS18B20_TEST_HARNESS) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
 /**
  * @brief Configure system clock
  * @note The source is derived from OW_SYSCLK_MHZ (see onewire.h).
@@ -232,7 +243,7 @@ void ow_stats_tx_enqueue(char c) {
  *       scale every 1-Wire timing by an unknown factor. app_init() reports the
  *       reason over the console and stops.
  */
-#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
+#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
 /* Set by configure_system_clock() and read by app_init(). A return value would
  * have been the obvious channel, but changing the signature changed codegen in
  * families that can never fail, so the state is a flag and the signature is
@@ -248,6 +259,9 @@ void ow_stats_tx_enqueue(char c) {
  * can fail the same way. */
 static uint8_t ow_clock_ok = 1u;
 
+#if defined(OW_FAMILY_F7)
+static uint8_t ow_f7_clock_failure = OW_F7_CLOCK_FAIL_NONE;
+#endif
 #if defined(OW_FAMILY_H7)
 static uint8_t ow_h7_clock_failure = OW_H7_CLOCK_FAIL_NONE;
 #endif
@@ -269,6 +283,8 @@ static uint8_t ow_h7_clock_failure = OW_H7_CLOCK_FAIL_NONE;
 #define OW_CLOCK_NEEDS_WAIT 1 /* both 160MHz and 16MHz start an oscillator and wait */
 #elif defined(OW_FAMILY_C5)
 #define OW_CLOCK_NEEDS_WAIT ((OW_SYSCLK_MHZ) != 48) /* 48MHz is the reset source; HSE/PSI paths wait */
+#elif defined(OW_FAMILY_F7)
+#define OW_CLOCK_NEEDS_WAIT ((OW_SYSCLK_MHZ) != 16) /* 216MHz starts HSE/HSI, the PLL and over-drive */
 #elif defined(OW_FAMILY_H7)
 #define OW_CLOCK_NEEDS_WAIT ((OW_SYSCLK_MHZ) != 64) /* raw HSI configures nothing, so nothing to wait on */
 #else
@@ -282,7 +298,7 @@ static uint8_t ow_h7_clock_failure = OW_H7_CLOCK_FAIL_NONE;
  * missing external clock stops the boot instead of hanging with a silent
  * console. */
 #define OW_CLOCK_FLAG_TIMEOUT 4000000u
-#if defined(DS18B20_TEST_HARNESS) && defined(OW_FAMILY_H7)
+#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_H7) || defined(OW_FAMILY_F7))
 /* The host mock is plain memory and cannot drop ACTVOSRDY between the supply
  * wait and a later VOS wait the way the PMU does, so the VOS stages would be
  * unreachable. Tests arm "the next matching wait fails" instead
@@ -301,8 +317,9 @@ static uint8_t ow_wait_flag(volatile uint32_t* reg, uint32_t bit) {
         n--;
     return (*reg & bit) ? 1u : 0u;
 }
-#if defined(OW_FAMILY_H7) && ((OW_SYSCLK_MHZ) == 240 || (OW_SYSCLK_MHZ) == 480) && \
-    (OW_TIM1_MHZ) == 240
+#if (defined(OW_FAMILY_H7) && ((OW_SYSCLK_MHZ) == 240 || (OW_SYSCLK_MHZ) == 480) && \
+     (OW_TIM1_MHZ) == 240) ||                                                       \
+    (defined(OW_FAMILY_F7) && (OW_SYSCLK_MHZ) == 216)
 static uint8_t ow_wait_mask(volatile uint32_t* reg, uint32_t mask, uint32_t value) {
     if (OW_WAIT_MAY_FAIL(mask, value))
         return 0u;
@@ -328,7 +345,7 @@ static uint8_t ow_wait_mask(volatile uint32_t* reg, uint32_t mask, uint32_t valu
 #endif
 #endif
 
-#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7))
+#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7))
 /* The F3/F4/G4/L4/C5/H5 host harness needs to know whether the clock started, since that
  * is now a flag rather than a return value. It lives here, not beside the console
  * helpers: those sit in the !DS18B20_TEST_HARNESS block, so under the harness
@@ -336,6 +353,11 @@ static uint8_t ow_wait_mask(volatile uint32_t* reg, uint32_t mask, uint32_t valu
 uint8_t app_clock_ok(void) {
     return ow_clock_ok;
 }
+#if defined(OW_FAMILY_F7)
+uint8_t app_f7_clock_failure(void) {
+    return ow_f7_clock_failure;
+}
+#endif
 #if defined(OW_FAMILY_H7)
 uint8_t app_h7_clock_failure(void) {
     return ow_h7_clock_failure;
@@ -1159,6 +1181,131 @@ void configure_system_clock(void) {
 #undef OW_H7_PLLP
 #undef OW_H7_HPRE
 #undef OW_H7_HSI_CLOCK
+#elif defined(OW_FAMILY_F7)
+/* F7 216MHz bring-up, ordered from the reset state:
+ *
+ *  1. PWR clock on, VOS scale 1 (no VOSRDY wait: the flag follows the active
+ *     scale and is only meaningful once the PLL runs).
+ *  2. Start the PLL source: HSE in bypass mode (the NUCLEO-F767ZI feeds PH0
+ *     from the ST-LINK MCO) or HSI16.  The source is selected by
+ *     -DOW_F7_PLL_HSI; HSE is the default because it is the more accurate
+ *     reference for the 1-Wire timing.
+ *  3. Program the PLL: input 1MHz, N=432, P=2 -> VCO 432MHz, SYSCLK 216MHz.
+ *     Q=9 gives 48MHz for USB; R=2 matches the reset value.
+ *  4. Enable over-drive and wait for both ready flags.  216MHz is out of spec
+ *     without it; 180MHz is the scale-1 ceiling without over-drive.
+ *  5. Raise the flash latency to 7 WS + prefetch + ART, then switch SYSCLK
+ *     with HPRE=/1, PPRE1=/4 (54MHz), PPRE2=/2 (108MHz).  TIM1 = 2 x PCLK2 =
+ *     216MHz = SYSCLK, so the shared 1us tick stays exact.
+ *
+ * Every wait is bounded and reports its stage through ow_f7_clock_failure,
+ * because a stuck HSE/HSI/PLL/VOS/OD wait is as fatal as a wrong divider.
+ * SystemCoreClockUpdate() is arithmetic, not a frequency measurement: a wrong
+ * HSE still yields 216 in software, so the bench must confirm the real clock. */
+#if (OW_SYSCLK_MHZ) > (OW_F7_MAX_SYSCLK_MHZ)
+#error "OW_SYSCLK_MHZ exceeds this F7 part's ceiling (OW_F7_MAX_SYSCLK_MHZ in the ow_board.h F7 block)"
+#endif
+#if (OW_SYSCLK_MHZ) == 216
+#if defined(OW_F7_PLL_HSI)
+#define OW_F7_PLLM 16u
+#define OW_F7_PLLSRC 0u
+#else
+#define OW_F7_PLLM (OW_HSE_MHZ)
+#define OW_F7_PLLSRC RCC_PLLCFGR_PLLSRC_HSE
+#endif
+#define OW_F7_PLLN 432u
+    _Static_assert(OW_F7_PLLM >= 2u && OW_F7_PLLM <= 63u,
+                   "F7: PLLM is 6 bits (2..63); the PLL input must stay 1..2MHz");
+    _Static_assert(OW_F7_PLLN <= 432u, "F7: PLLN is 9 bits and the VCO tops out at 432MHz");
+#if defined(OW_F7_PLL_HSI)
+    _Static_assert(16u / OW_F7_PLLM == 1u,
+                   "F7: HSI16/PLLM must give the 1MHz PLL input");
+#else
+    _Static_assert((OW_HSE_MHZ) / OW_F7_PLLM == 1u,
+                   "F7: HSE/PLLM must give the 1MHz PLL input");
+#endif
+    _Static_assert(OW_F7_PLLN / 2u == (OW_SYSCLK_MHZ),
+                   "F7: a 1MHz PLL input and P=2 make SYSCLK = PLLN/2");
+    ow_clock_ok = 1u;
+    ow_f7_clock_failure = OW_F7_CLOCK_FAIL_NONE;
+    /* PWR is on APB1; its clock must be on before CR1/CSR1 are writable. */
+    RCC->APB1ENR |= RCC_APB1ENR_PWREN;
+    /* VOS scale 1 before the PLL is started: the field is 0b11 for scale 1
+     * (the bit suffix is not a scale number; VOS_0 alone selects scale 3).
+     * Do not wait for VOSRDY here: on F7 the flag reports the *active* scale,
+     * and the active scale is only re-evaluated once the PLL runs (the same
+     * RM0390 note the F4 over-drive branch records). The reset value is
+     * already scale 1, so this write is an explicit no-op on a cold boot and
+     * the first meaningful ready flag is ODRDY below. */
+    PWR->CR1 = (PWR->CR1 & ~PWR_CR1_VOS) | (3u << PWR_CR1_VOS_Pos);
+#if defined(OW_F7_PLL_HSI)
+    RCC->CR |= RCC_CR_HSION;
+    OW_CLOCK_WAIT_OR_ABORT_EX(RCC->CR, RCC_CR_HSIRDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_HSI_READY;);
+#else
+#if OW_F7_HSE_BYPASS
+    /* ST-LINK MCO on PH0: bypass mode, not a crystal oscillator. */
+    RCC->CR |= RCC_CR_HSEBYP | RCC_CR_HSEON;
+#else
+    RCC->CR |= RCC_CR_HSEON;
+#endif
+    OW_CLOCK_WAIT_OR_ABORT_EX(RCC->CR, RCC_CR_HSERDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_HSE_READY;);
+#endif
+    RCC->PLLCFGR = OW_F7_PLLSRC | (OW_F7_PLLM << RCC_PLLCFGR_PLLM_Pos) |
+                   (OW_F7_PLLN << RCC_PLLCFGR_PLLN_Pos) |
+                   (0u << RCC_PLLCFGR_PLLP_Pos) | (9u << RCC_PLLCFGR_PLLQ_Pos) |
+                   (2u << RCC_PLLCFGR_PLLR_Pos);
+    RCC->CR |= RCC_CR_PLLON;
+    OW_CLOCK_WAIT_OR_ABORT_EX(RCC->CR, RCC_CR_PLLRDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_PLL_READY;);
+    /* VOSRDY reports the *active* scale, which is only re-evaluated once the
+     * PLL runs (the same RM0390 note the F4 over-drive branch records). Check
+     * it now, before over-drive and before SYSCLK leaves HSI: a bootloader
+     * that left scale 3 would otherwise run 216MHz out of spec. */
+    OW_CLOCK_WAIT_OR_ABORT_EX(PWR->CSR1, PWR_CSR1_VOSRDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_VOS_READY;);
+    /* Over-drive: ODEN -> ODRDY, then ODSWEN -> ODSWRDY (RM0410). */
+    PWR->CR1 |= PWR_CR1_ODEN;
+    OW_CLOCK_WAIT_OR_ABORT_EX(PWR->CSR1, PWR_CSR1_ODRDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_OD_READY;);
+    PWR->CR1 |= PWR_CR1_ODSWEN;
+    OW_CLOCK_WAIT_OR_ABORT_EX(PWR->CSR1, PWR_CSR1_ODSWRDY,
+                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_ODSW_READY;);
+    /* 7 wait states cover 210 < HCLK <= 216MHz (RM0410). */
+    FLASH->ACR = FLASH_ACR_PRFTEN | FLASH_ACR_ARTEN | FLASH_ACR_LATENCY_7WS;
+    __DSB();
+    RCC->CFGR = (RCC->CFGR & ~(RCC_CFGR_HPRE | RCC_CFGR_PPRE1 | RCC_CFGR_PPRE2 |
+                               RCC_CFGR_SW)) |
+                RCC_CFGR_HPRE_DIV1 | RCC_CFGR_PPRE1_DIV4 | RCC_CFGR_PPRE2_DIV2 |
+                RCC_CFGR_SW_PLL;
+    if (!ow_wait_mask(&RCC->CFGR, RCC_CFGR_SWS, RCC_CFGR_SWS_PLL)) {
+        ow_f7_clock_failure = OW_F7_CLOCK_FAIL_SYSCLK_SWITCH;
+        ow_clock_ok = 0u;
+        return;
+    }
+    SystemCoreClockUpdate();
+    if (!onewire_clock_ok(SystemCoreClock / 1000000u)) {
+        ow_f7_clock_failure = OW_F7_CLOCK_FAIL_CLOCK_RATE;
+        ow_clock_ok = 0u;
+        return;
+    }
+#undef OW_F7_PLLM
+#undef OW_F7_PLLN
+#undef OW_F7_PLLSRC
+#elif (OW_SYSCLK_MHZ) == 16
+    /* Raw HSI16: the reset source. No PLL, no over-drive, no prescaler writes;
+     * TIM1 = PCLK2 = SYSCLK. 0 wait states is valid to 30MHz. */
+    FLASH->ACR = FLASH_ACR_PRFTEN | FLASH_ACR_ARTEN;
+    SystemCoreClockUpdate();
+    if (!onewire_clock_ok(SystemCoreClock / 1000000u)) {
+        ow_f7_clock_failure = OW_F7_CLOCK_FAIL_CLOCK_RATE;
+        ow_clock_ok = 0u;
+        return;
+    }
+#else
+#error "Unsupported OW_SYSCLK_MHZ for F7: use 216 (HSE or HSI + PLL, over-drive) or 16 (raw HSI)"
+#endif
 #else /* F1 */
 #if (OW_SYSCLK_MHZ) == 72
     // Enable HSI and HSE oscillators
@@ -1217,9 +1364,9 @@ void configure_system_clock(void) {
  *       silkscreen, active high (per the WeAct schematic) - opts in with
  *       -DOW_F4_LED_PB2.
  */
-#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
+#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
 __STATIC_FORCEINLINE void app_set_console_baud(uint32_t pclk_mhz) {
-#if defined(OW_UART_USART3)
+#if defined(OW_UART_USART3) || defined(OW_FAMILY_F7)
     /* An F4-only knob: USART3 sits on APB1. No F3 build defines it. */
     USART3->BRR = USART_BRR_CALC(pclk_mhz * 1000000u, 115200);
 #else
@@ -1302,6 +1449,27 @@ __STATIC_FORCEINLINE void hardware_init(void) {
     app_set_console_baud(OW_F4_PCLK2_MHZ);
     USART1->CR1 = USART_CR1_TE | USART_CR1_UE; // Enable USART1; TX enable only
 #endif
+#elif defined(OW_FAMILY_F7)
+    /* Console on USART3 PD8 (AF7) - the NUCLEO-F767ZI routes PD8/PD9 to the
+     * ST-LINK virtual COM port, so the same USB cable that flashes the board
+     * also carries the console. PA9 is not an option on this board: it is
+     * wired to the USB FS VBUS divider. The busy LED is LD1 (green) on PB0,
+     * active high.
+     *
+     * USART3 is on APB1: PCLK1 = 54MHz at 216MHz (PPRE1=/4), or 16MHz on the
+     * raw-HSI bring-up clock. The BRR is derived from OW_F7_CONSOLE_BRR's
+     * source in app.h, so the host suite pins the divisor. */
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIODEN | RCC_AHB1ENR_GPIOBEN;
+    RCC->APB1ENR |= RCC_APB1ENR_USART3EN;
+    /* PD8: alternate function push-pull, AF7 = USART3_TX (AFRH field 0). */
+    GPIOD->MODER = (GPIOD->MODER & ~GPIO_MODER_MODER8) | GPIO_MODER_MODER8_1;
+    GPIOD->OTYPER &= ~GPIO_OTYPER_OT_8;
+    GPIOD->AFR[1] = (GPIOD->AFR[1] & ~GPIO_AFRH_AFRH0) | (7u << GPIO_AFRH_AFRH0_Pos);
+    /* PB0: plain push-pull output for the busy LED. */
+    GPIOB->MODER = (GPIOB->MODER & ~GPIO_MODER_MODER0) | GPIO_MODER_MODER0_0;
+    GPIOB->OTYPER &= ~GPIO_OTYPER_OT_0;
+    app_set_console_baud(OW_F7_PCLK1_MHZ);
+    USART3->CR1 = USART_CR1_TE | USART_CR1_UE; // Enable USART3; TX enable only
 #elif defined(OW_FAMILY_F3)
     /* Console on PA9, LED on PE8 - the STM32F3-DISCOVERY (MB1035B).
      *
@@ -1542,7 +1710,7 @@ void app_time_init(void); /* defined below, with the polled millisecond clock */
 /**
  * @brief Initialize system clock, USART1 TX and the busy LED GPIO
  */
-#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
+#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
 /**
  * @brief Report a clock that never started, then stop.
  * @note Called with the console already up so the reason can be printed, which is
@@ -1617,6 +1785,40 @@ static void app_stop_on_clock_failure(void) {
         "  running. This backend is HSI16-only (the NUCLEO-L476RG crystal is not\r\n"
         "  populated): use SYSCLK_MHZ=80 (HSI16+PLL) or SYSCLK_MHZ=16 (raw\r\n"
         "  HSI16).\r\n"
+        "  Stopping on purpose - the 1us tick is compiled for the requested clock,\r\n"
+        "  so the bus could not be timed correctly from here.\r\n";
+#elif defined(OW_FAMILY_F7)
+    const char* msg;
+    switch (ow_f7_clock_failure) {
+    case OW_F7_CLOCK_FAIL_VOS_READY:
+        msg = "\r\nFATAL: VOS scale 1 did not reach VOSRDY after the PLL locked.\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_HSE_READY:
+        msg = "\r\nFATAL: HSE did not report ready. The Nucleo feeds PH0 from the ST-LINK MCO (8MHz, bypass); check the ST-LINK USB and OW_F7_HSE_BYPASS.\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_HSI_READY:
+        msg = "\r\nFATAL: HSI16 did not report ready.\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_PLL_READY:
+        msg = "\r\nFATAL: the PLL did not lock. Check HSE_MHZ and the PLL dividers.\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_OD_READY:
+        msg = "\r\nFATAL: over-drive did not reach ODRDY (216MHz needs it).\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_ODSW_READY:
+        msg = "\r\nFATAL: over-drive switching did not reach ODSWRDY.\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_SYSCLK_SWITCH:
+        msg = "\r\nFATAL: SYSCLK did not switch to the PLL.\r\n";
+        break;
+    case OW_F7_CLOCK_FAIL_CLOCK_RATE:
+        msg = "\r\nFATAL: SystemCoreClock disagrees with OW_SYSCLK_MHZ. Check the PLL dividers and HSE/HSI selection.\r\n";
+        break;
+    default:
+        msg = "\r\nFATAL: F7 clock initialization failed.\r\n";
+        break;
+    }
+    static const char tail[] =
         "  Stopping on purpose - the 1us tick is compiled for the requested clock,\r\n"
         "  so the bus could not be timed correctly from here.\r\n";
 #elif defined(OW_FAMILY_H7)
@@ -1705,7 +1907,7 @@ static void app_stop_on_clock_failure(void) {
         uart_poll_tx();
         guard--;
     }
-#if defined(OW_FAMILY_H7)
+#if defined(OW_FAMILY_F7) || defined(OW_FAMILY_H7)
     p = tail;
     while (*p && guard) {
         int n = uart_write_str(p);
@@ -1724,7 +1926,7 @@ void app_init(void) {
     configure_system_clock();
     hardware_init();
     app_time_init();
-#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
+#if defined(OW_FAMILY_F3) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7)
     if (!ow_clock_ok)
         app_stop_on_clock_failure();
 #endif

@@ -509,6 +509,121 @@
                      ((OW_BUS_DRIVE & 0x3u) << GPIO_OSPEEDR_OSPEED10_Pos);            \
     } while (0)
 #endif /* OW_FAMILY_F4 */
+/* === STM32F7 ===
+ *  Family-specific half only.  The TIM1/DMA state machine is shared with the
+ *  other backends and lives in src/ow_port.h.  F7 is the F4 stream/DMA2
+ *  architecture with a Cortex-M7 core, a different GPIO alternate-function
+ *  spelling and a 216MHz clock tree. */
+#if defined(OW_FAMILY_F7)
+#include "stm32f7xx.h"
+/* ------------------------------------------------------------------
+ *  Per-family facts owned by this port.  inc/ow_board.h owns the family
+ *  dispatch, the ow_pulse_t width and the board clock defaults; the bullets
+ *  below record this family's rationale for them.
+ *  - ow_pulse_t: 16-bit feed entry.  The F7 backend feeds CCR3 in DMA direct
+ *    mode, where the memory-transfer width is forced to PSIZE, so a feed entry
+ *    is a 16-bit halfword here (zero-copy, NDTR == slots); capture-side
+ *    durations are always uint16_t.
+ *  - OW_SYSCLK_MHZ: system clock in MHz, one fact per concrete part; the timer
+ *    prescaler and the IC4F ladder derive from it.  The build passes it
+ *    explicitly (-DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ) from chips/f767zi.mk).
+ *  - OW_F7_MAX_SYSCLK_MHZ: 216MHz part ceiling.  216MHz needs over-drive;
+ *    app.c rejects a higher request rather than compiling an out-of-spec tree.
+ *  - OW_HSE_MHZ: board oscillator frequency, read by app.c as the PLL's M
+ *    divider on the HSE path.  The NUCLEO-F767ZI feeds PH0 from the ST-LINK
+ *    MCO, which app.c starts in bypass mode (OW_F7_HSE_BYPASS).
+ *  - OW_PORT_TIM1_UPD_IRQn: TIM1 update IRQ for the low-power WFE path. */
+/* F7 TIM1 kernel-clock proof: TIM1 is on APB2 (RM0410). At 216MHz the tree
+ * uses PPRE1=/4 (APB1=54MHz) and PPRE2=/2 (APB2=108MHz); with a prescaler
+ * other than 1 the timer clock doubles, so TIM1 = 2 x 108 = 216MHz = SYSCLK.
+ * The shared core's PSC = OW_SYSCLK_MHZ - 1 therefore keeps the 1us tick. */
+#if OW_LOW_POWER
+#define OW_PORT_TIM1_UPD_IRQn TIM1_UP_TIM10_IRQn
+#endif
+/* ------------------------------------------------------------------
+ *  1-Wire bus pin: PA10 (TIM1_CH3 output + IC4 capture via TI3, AF1).
+ *
+ *  PA10 is also USB_OTG_FS_ID on the NUCLEO-F767ZI. The pin mux here selects
+ *  AF1, so the USB function is disconnected; the board's USB FS connector
+ *  must stay unused, because a micro-A cable would ground ID while the
+ *  parasite strong pull-up drives the same pin HIGH.
+ * ------------------------------------------------------------------ */
+#ifdef OW_PORT_BUS_PE13
+#error "OW_PORT_BUS_PE13 was removed (PA10-only bus); see CHANGELOG"
+#endif
+/* PA10 drive bit; the shared OW_PORT_SET_PIN_MODE in ow_port.h toggles it
+ * between open-drain and push-pull. */
+#define OW_PORT_OTYPER_OT10 GPIO_OTYPER_OT_10
+/* @brief DMA stream assignment (RM0410 DMA2 request table, double-sourced from
+ *       STM32CubeMX's F7 DMA database): DMA2_Stream2 CHSEL=6 carries TIM1_CH2
+ *       (slot-end CC2 event); DMA2_Stream4 CHSEL=6 carries TIM1_CH4/TRIG/COM
+ *       (input-capture CC4 event).  CHSEL=6 is the per-stream mux index, not a
+ *       shared physical request line. */
+#define OW_PORT_DMA_FEED (*DMA2_Stream2)
+#define OW_PORT_DMA_CAPTURE (*DMA2_Stream4)
+#define OW_PORT_DMA_CHSEL (6u << DMA_SxCR_CHSEL_Pos)
+/* EN-bit spelling for the shared ow_port_dma_disable(). */
+#define OW_PORT_DMA_EN_BIT DMA_SxCR_EN
+/* @brief Capture-stream control bits: MINC, 16-bit peripheral read (CCR4).
+ *       Direct mode forces the memory width to PSIZE, so the caller also sets
+ *       MSIZE_0.  PL carries OW_DMA_PRIO.  The DIR field is two bits wide (like
+ *       F4): the generic single-bit DMA_SxCR_DIR macro would write 0b11. */
+#define OW_PORT_DMA_CR_CAPTURE (DMA_SxCR_MINC | DMA_SxCR_PSIZE_0 | OW_PORT_DMA_PL)
+/* @brief Feed-stream control bits: DIR_0 = memory-to-peripheral, MINC,
+ *       16-bit peripheral write (CCR3 is a halfword register). */
+#define OW_PORT_DMA_CR_FEED (DMA_SxCR_DIR_0 | DMA_SxCR_MINC | DMA_SxCR_PSIZE_0 | OW_PORT_DMA_PL)
+/* Port-unification overrides for the OW_PORT_DMA_CR_* vocabulary (see the
+ * defaults in src/ow_port.h).  Pinned by
+ * tests/test/test_dma_contract.c::test_dma_cr_value_macros. */
+#define OW_PORT_DMA_CR_RX16 (OW_PORT_DMA_CR_CAPTURE | OW_PORT_DMA_CHSEL | DMA_SxCR_MSIZE_0 | DMA_SxCR_EN)
+#define OW_PORT_DMA_CR_RX8 ((OW_PORT_DMA_CR_CAPTURE & ~(DMA_SxCR_PSIZE_0)) | OW_PORT_DMA_CHSEL | DMA_SxCR_EN)
+#define OW_PORT_DMA_CR_TX (OW_PORT_DMA_CR_FEED | OW_PORT_DMA_CHSEL | DMA_SxCR_MSIZE_0 | DMA_SxCR_EN)
+/* Stream-spelling overrides for the DISABLE/PROG vocabulary (defaults in
+ * src/ow_port.h).  Stream2 retires LIFCR, Stream4 HIFCR, all five flags each.
+ * No request routing: CHSEL travels inside the CR word. */
+#define OW_PORT_DMA_DISABLE_FEED()                                     \
+    do {                                                               \
+        ow_port_dma_disable(&OW_PORT_DMA_FEED.CR);                     \
+        D2.LIFCR = DMA_LIFCR(CFEIF2, CDMEIF2, CTEIF2, CHTIF2, CTCIF2); \
+    } while (0)
+#define OW_PORT_DMA_DISABLE_CAPTURE()                                  \
+    do {                                                               \
+        ow_port_dma_disable(&OW_PORT_DMA_CAPTURE.CR);                  \
+        D2.HIFCR = DMA_HIFCR(CFEIF4, CDMEIF4, CTEIF4, CHTIF4, CTCIF4); \
+    } while (0)
+#define OW_PORT_DMA_PROG_CAPTURE(dst, count, cr)      \
+    do {                                              \
+        OW_PORT_DMA_CAPTURE.PAR = (uint32_t)&T1.CCR4; \
+        OW_PORT_DMA_CAPTURE.M0AR = (uint32_t)(dst);   \
+        OW_PORT_DMA_CAPTURE.NDTR = (count);           \
+        OW_PORT_DMA_CAPTURE.CR = (cr);                \
+    } while (0)
+#define OW_PORT_DMA_PROG_FEED(src, count, cr)      \
+    do {                                           \
+        OW_PORT_DMA_FEED.PAR = (uint32_t)&T1.CCR3; \
+        OW_PORT_DMA_FEED.M0AR = (uint32_t)(src);   \
+        OW_PORT_DMA_FEED.NDTR = (count);           \
+        OW_PORT_DMA_FEED.CR = (cr);                \
+    } while (0)
+/* F7 streams count transfers in NDTR, like the F4 streams. */
+#define OW_PORT_CAPTURE_REMAINING() (OW_PORT_DMA_CAPTURE.NDTR)
+/* Core-required init hooks: the shared ow_port_init() calls these.
+ * Bus pin: alternate function, open-drain, AF1 (TIM1_CH3).  Drive strength is
+ * the parasite supply for the whole fleet, configurable via OW_BUS_DRIVE. */
+#define OW_PORT_ENABLE_BUS_CLOCKS()                             \
+    do {                                                        \
+        RC.AHB1ENR |= RCC_AHB1ENR_DMA2EN | RCC_AHB1ENR_GPIOAEN; \
+        RC.APB2ENR |= RCC_APB2ENR_TIM1EN;                       \
+    } while (0)
+#define OW_PORT_CONFIG_BUS_PIN()                                                  \
+    do {                                                                          \
+        PA.MODER = (PA.MODER & ~GPIO_MODER_MODER10) | GPIO_MODER_MODER10_1;       \
+        PA.OTYPER |= GPIO_OTYPER_OT_10;                                           \
+        PA.AFR[1] = (PA.AFR[1] & ~GPIO_AFRH_AFRH2) | (1u << GPIO_AFRH_AFRH2_Pos); \
+        PA.OSPEEDR = (PA.OSPEEDR & ~GPIO_OSPEEDR_OSPEEDR10) |                     \
+                     ((OW_BUS_DRIVE & 0x3u) << GPIO_OSPEEDR_OSPEEDR10_Pos);       \
+    } while (0)
+#endif /* OW_FAMILY_F7 */
 
 /* === STM32G0 ===
  *  Family-specific half only.  The TIM1/DMA state machine is shared with the

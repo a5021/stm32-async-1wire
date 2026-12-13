@@ -121,6 +121,7 @@ compare f0 "$MOCK_DIR/stm32f0xx.h" "$CMSIS_DIR/stm32f030x6.h"
 compare f1 "$MOCK_DIR/stm32f1xx.h" "$CMSIS_DIR/stm32f103xb.h"
 compare f3 "$MOCK_DIR/stm32f3xx.h" "$CMSIS_DIR/stm32f303xc.h"
 compare f4 "$MOCK_DIR/stm32f4xx.h" "$CMSIS_DIR/stm32f407xx.h"
+compare f7 "$MOCK_DIR/stm32f7xx.h" "$CMSIS_DIR/stm32f767xx.h" try_msk
 compare g0 "$MOCK_DIR/stm32g0xx.h" "$CMSIS_DIR/stm32g031xx.h"
 compare g4 "$MOCK_DIR/stm32g4xx.h" "$CMSIS_DIR/stm32g474xx.h"
 compare l4 "$MOCK_DIR/stm32l4xx.h" "$CMSIS_DIR/stm32l476xx.h"

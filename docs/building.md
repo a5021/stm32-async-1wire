@@ -106,7 +106,7 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make` / `make all` | Build release |
 | `make debug` | Build with debug symbols |
 | `make test` | Build and run host tests (PC toolchain) |
-| `make test-all-families` | Run the plain host suite once per backend in `OW_HOST_TEST_TARGETS` (f0/f1/f3/f4/g0/g4/l4/c5/h5/u5/h7), the local equivalent of the CI family matrix; eleven families, all host-modeled |
+| `make test-all-families` | Run the plain host suite once per backend in `OW_HOST_TEST_TARGETS` (f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7), the local equivalent of the CI family matrix; twelve families, all host-modeled |
 | `make check` | Pre-push gate: formatting, ShellCheck, `cppcheck`, version declarations, the public-API snapshot, the HIL parsers, the Search ROM trace decoder, the example captures and the published stress report; needs no compiler or ARM toolchain |
 | `make check-shell` | Check the repository shell scripts with ShellCheck at warning level (needs `shellcheck`) |
 | `make test-stress-report` | Regenerate the stress report from `docs/stress/results.json`, compare it with the committed page, and decode every linked capture (no hardware) |
@@ -149,7 +149,7 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make test-hil` | Run the on-demand hardware-in-the-loop harness against an attached bench (see [Hardware-in-the-Loop (HIL)](#hardware-in-the-loop-hil)). Not in CI — it needs an ST-Link and real sensors, and skips cleanly when none is attached. `HIL_SCRIPT=smoke\|scan\|stats\|lowpower\|ds2431\|ds2413\|dma_pressure` picks the check; `HIL_MCU`, `HIL_PORT`, `HIL_BAUD`, `HIL_EXT`, `HIL_TIMEOUT`, `HIL_SYSCLK_MHZ`, `HIL_TIM1_MHZ` and `EXPECTED_DEVICES` tune it |
 | `make test-chips` | Check the part matrix: every `chips/<part>.mk` names repository files that exist, its scalars are well formed, and an unknown family or part is rejected. No toolchain and no CMSIS download needed (`tests/check_chips.sh`) |
 | `make test-mcu-dispatch` | Check the Makefile and CMake MCU tables agree (no toolchain needed; `tests/check_mcu_dispatch.sh`) |
-| `make test-clocks` | Compile-check the per-family clock defaults, including the F4 parts whose own default differs from the family one (`test-clocks-f0/f1/f3/f4/g0/g4/l4/c5/h5/u5/h7`, where the F4 one covers `f401xc` and `f446xx`) |
+| `make test-clocks` | Compile-check the per-family clock defaults, including the F4 parts whose own default differs from the family one (`test-clocks-f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7`, where the F4 one covers `f401xc` and `f446xx`) |
 | `make fuzz-all` | Build and run all fuzz harnesses (requires host-side Clang; `FUZZ_TIME=N` for duration). Each harness seeds its working corpus from `tests/fuzz/corpus/` and a shared 1-Wire command dictionary (DS18B20 + DS2431 opcodes); CI caches the grown corpus |
 | `make fuzz-crc8` | Fuzz `onewire_crc8` alone |
 | `make fuzz-crc16` | Fuzz `onewire_crc16` alone against a bit-wise reference and the append-CRC residue (no call back into the helper under test) |
@@ -190,6 +190,7 @@ make test        # host tests against the STM32F1 backend mock
 make test-f0     # same suite against the STM32F0 backend mock
 make test-f3     # same suite against the STM32F3 backend mock
 make test-f4     # same suite against the STM32F4 backend mock
+make test-f7     # same suite against the STM32F7 backend mock (216/16 MHz)
 make test-g0     # same suite against the STM32G0 backend mock
 make test-g4     # same suite against the STM32G4 backend mock
 make test-l4     # same suite against the STM32L4 backend mock
@@ -217,16 +218,21 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
    owns the context and the public API, engine TU `src/ds2431_txn.c` works
    on the caller-owned context via `src/ds2431_internal.h`
    (`tests/mock/ds2431_test_access.c` pulls both plus `src/onewire.c`
-   into one test object). The base suite runs 328 tests against the F0 and F1
-   mocks, 329 against the F3, F4, L4 and H7 backends (the F4 target also builds
+   into one test object). The base suite runs 329 tests against the F0 and F1
+   mocks, 330 against the F3, F4, L4 and H7 backends (the F4 target also builds
    and runs its 180 MHz clock-default host variant `ds18b20_test_f4_180mhz.exe`
    as an extra; the L4 target runs its 16 MHz variant
    `ds18b20_test_l4_16mhz.exe`; the H7 target runs its 64 MHz and 480/240 MHz
    variants `ds18b20_test_h7_64mhz.exe` and
-   `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 330 against G0
-   (which adds two DMAMUX request-routing tests), 331 against G4 (same two
+   `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 331 against G0
+   (which adds two DMAMUX request-routing tests) and F7 (which adds the
+   console-baud test and the clock-failure-stage test; the F7 target also runs
+   HSI16+PLL and crystal-HSE variants `ds18b20_test_f7_hsi216mhz.exe` and
+   `ds18b20_test_f7_crystal216mhz.exe` at the same 331, plus the 16 MHz raw-HSI
+   variant `ds18b20_test_f7_16mhz.exe`, which omits the 216-only failure-stage
+   test and runs 330), 332 against G4 (same two
    DMAMUX tests plus the G4 console-baud test; the 16 MHz variant
-   `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 332 against H5,
+   `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 333 against H5,
    C5 and U5 (all add the two request-routing tests, a console-baud test and the
    IC4PSC check, and each runs its clock variants as extras -
    `ds18b20_test_h5_250mhz.exe` and `ds18b20_test_h5_8mhz.exe` for H5,
@@ -261,7 +267,7 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
     the transfer width and direction, the address-increment bit, the timer
     repetition count, the peripheral request each channel must carry, and the
     accounting after the run (every scheduled transfer fired, both channels
-    drained). The same table runs on all eleven host-modeled families (every
+    drained). The same table runs on all twelve host-modeled families (every
     buildable backend). The per-family encoding of the same guarantee is pinned
     separately
     (`test_dma_cr_value_macros`)
@@ -297,10 +303,11 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
 
 Separate opt-in builds extend the suite: `make test-active` (active-drive, 8
 tests + the 35-test DS2431 and 14-test DS2413 suites, every family),
-`make test-lowpower` (full suite + low-power WFE path: 345 tests against
-F0/F1, 346 against F3/F4/L4/H7, 347 against G0, 348 against G4, 349 against H5,
-C5 and U5, plus the same 35 DS2431 and 14 DS2413 tests) and `make test-ndebug`
-(341 / 342 / 343 / 344 / 345 + the same 35 + 14, asserts off).
+`make test-lowpower` (full suite + low-power WFE path: 346 tests against
+F0/F1, 347 against F3/F4/L4/H7, 348 against G0 and F7, 349 against G4, 350
+against H5, C5 and U5, plus the same 35 DS2431 and 14 DS2413 tests) and
+`make test-ndebug` (342 / 343 / 344 / 345 / 346 + the same 35 + 14, where F7
+sits in the 344 group, asserts off).
 
 ### Does the suite actually notice a broken DMA contract?
 
@@ -631,7 +638,7 @@ No files are copied: the library is added as a subproject and manages its own CM
 include(FetchContent)
 FetchContent_Declare(stm32_async_1wire
     GIT_REPOSITORY https://github.com/a5021/stm32-async-1wire.git
-    GIT_TAG        v3.2.0
+    GIT_TAG        v3.3.0
 )
 FetchContent_MakeAvailable(stm32_async_1wire)
 target_link_libraries(your_app PRIVATE stm32_async_1wire)
@@ -820,6 +827,7 @@ A ready-made consumer lives in `tests/integration/platformio/` — copy that dir
     `STM32C552xx` (Cortex-M33) with `OW_MCU=STM32C552xx`;
     `STM32H503xx` (Cortex-M33) with `OW_MCU=STM32H503xx`;
     `STM32U585xx` (Cortex-M33) with `OW_MCU=STM32U585xx`;
+    `STM32F767xx` (Cortex-M7) with `OW_MCU=STM32F767xx`;
     `STM32H743xx` (Cortex-M7) with `OW_MCU=STM32H743xx`.
 
 -   **Target Selection:** `make OW_MCU=STM32F030x6` builds for the STM32F0 backend
@@ -844,7 +852,9 @@ A ready-made consumer lives in `tests/integration/platformio/` — copy that dir
     `make OW_MCU=STM32H503xx` for the STM32H5 backend (64 MHz default clock,
     `port/stm32h5/STM32H503CB_FLASH.ld`),
     `make OW_MCU=STM32U585xx` for the STM32U5 backend (160 MHz HSE25+PLL1
-    default clock, `port/stm32u5/STM32U585CI_FLASH.ld`) and
+    default clock, `port/stm32u5/STM32U585CI_FLASH.ld`),
+    `make OW_MCU=STM32F767xx` for the STM32F7 backend (216 MHz default clock
+    with over-drive, `port/stm32f7/STM32F767ZI_FLASH.ld`) and
     `make OW_MCU=STM32H743xx` for the STM32H7 backend (240 MHz default clock,
     `port/stm32h7/STM32H743VI_FLASH.ld`). Each part's
     identity lives in its own `chips/<part>.mk`. The default
@@ -920,6 +930,14 @@ make EXT="-DOW_LOW_POWER=1"  # enable WFE sleep path
 make EXT="-DOW_PARASITE_POWER=1"  # parasite guard-band default
 make EXT="-DONEWIRE_SHORT_PULSE_MAX=15 -DDS18B20_MAX_DEVICES=16"
 ```
+**F7 clock source.** The F767 builds at 216 MHz from HSE 8 MHz by default. On
+the NUCLEO-F767ZI that HSE is the ST-LINK MCO on PH0, so app.c starts it in
+bypass mode; a board with a real 8 MHz crystal sets `-DOW_F7_HSE_BYPASS=0`.
+`-DOW_F7_PLL_HSI` builds the same 216 MHz from HSI16 instead (PLLM=16), which
+removes the ST-LINK-MCO dependency at the cost of the RC's frequency tolerance.
+Both paths write VOS scale 1, start the PLL, check `VOSRDY` and only then
+enable over-drive (`VOSRDY` reports the active scale and stays clear while the
+PLL is off). The console is USART3 on PD8, the on-board ST-LINK VCP.
 
 CMake: the `OW_STATS_ENABLE` flag is not a CMake option.  With
 `-DOW_BUILD_EXAMPLES=ON` it is applied automatically to

@@ -118,6 +118,13 @@
 #if (((OW_HSE_MHZ) / 5) * 64 / 2) != 160
 #error "U5: HSE/5 x 64 / 2 must land on 160 MHz"
 #endif
+#elif defined(STM32F7)
+#if OW_SYSCLK_MHZ != 216
+#error "F7 family-macro selection must default to a 216 MHz system clock"
+#endif
+#if !defined(OW_HSE_MHZ) || (OW_HSE_MHZ) != 8
+#error "F7 family-macro selection must default OW_HSE_MHZ to the 8 MHz ST-LINK MCO"
+#endif
 #elif defined(STM32H7)
 #if OW_SYSCLK_MHZ != 240
 #error "H7 family-macro selection must default to a 240 MHz system clock"
@@ -166,6 +173,12 @@
  * section): the U585 tops out at 160MHz, which is also the default. */
 #if (OW_SYSCLK_MHZ) > (OW_U5_MAX_SYSCLK_MHZ)
 #error "the default clock exceeds OW_U5_MAX_SYSCLK_MHZ for this part: the ceiling and the default disagree"
+#endif
+#elif defined(STM32F7)
+/* Same pair for F7 (OW_F7_MAX_SYSCLK_MHZ, owned by the ow_board.h F7
+ * section): the F767 tops out at 216MHz, which is also the default. */
+#if (OW_SYSCLK_MHZ) > (OW_F7_MAX_SYSCLK_MHZ)
+#error "the default clock exceeds OW_F7_MAX_SYSCLK_MHZ for this part: the ceiling and the default disagree"
 #endif
 #elif defined(STM32H7)
 /* H7 has independent limits: Rev V core/SYSCLK up to 480MHz and TIM1 up to
@@ -282,7 +295,7 @@
 #ifdef OW_SYSCLK_MHZ
 #error "test_sysclk_fallback: OW_SYSCLK_MHZ is defined without a -D - a family header reintroduced a fallback default; the port core must read SystemCoreClock instead"
 #endif
-#if !defined(OW_FAMILY_F0) && !defined(OW_FAMILY_F1) && !defined(OW_FAMILY_F3) && !defined(OW_FAMILY_F4) && !defined(OW_FAMILY_G0) && !defined(OW_FAMILY_G4) && !defined(OW_FAMILY_L4) && !defined(OW_FAMILY_C5) && !defined(OW_FAMILY_H5) && !defined(OW_FAMILY_U5) && !defined(OW_FAMILY_H7)
+#if !defined(OW_FAMILY_F0) && !defined(OW_FAMILY_F1) && !defined(OW_FAMILY_F3) && !defined(OW_FAMILY_F4) && !defined(OW_FAMILY_F7) && !defined(OW_FAMILY_G0) && !defined(OW_FAMILY_G4) && !defined(OW_FAMILY_L4) && !defined(OW_FAMILY_C5) && !defined(OW_FAMILY_H5) && !defined(OW_FAMILY_U5) && !defined(OW_FAMILY_H7)
 #error "test_sysclk_fallback: no OW_FAMILY_* token resolved (family macro not defined)"
 #endif
 #endif /* OW_SYSCLK_VALUES_CHECK */

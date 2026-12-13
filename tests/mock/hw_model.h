@@ -144,8 +144,8 @@ uint32_t hw_tim_slots(void); /* total slots in the scheduled operation */
 void mock_wfe_hook(void);
 void mock_wfe_set_hook(void (*hook)(void));
 
-#if defined(STM32H7) && defined(DS18B20_TEST_HARNESS)
-/* H7 clock-failure seam: arm the next `allow` matching waits to pass, then
+#if (defined(STM32H7) || defined(STM32F7)) && defined(DS18B20_TEST_HARNESS)
+/* H7/F7 clock-failure seam: arm the next `allow` matching waits to pass, then
  * fail one. mask/value must match the wait's (mask, value) exactly. */
 void mock_wait_fail_after(uint32_t mask, uint32_t value, uint32_t allow);
 uint8_t mock_wait_should_fail(uint32_t mask, uint32_t value);

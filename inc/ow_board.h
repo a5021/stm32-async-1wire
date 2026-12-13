@@ -90,7 +90,8 @@
  *  supports (STM32F030x6 for F0; STM32F103xB for F1; STM32F303xC for F3;
  *  STM32F407xx / STM32F401xC / STM32F446xx for F4;
  *  STM32G031xx for G0; STM32G474xx for G4; STM32L476xx for L4;
- *  STM32C552xx for C5; STM32H503xx for H5; STM32U585xx for U5; STM32H743xx for H7).
+ *  STM32C552xx for C5; STM32H503xx for H5; STM32U585xx for U5; STM32H743xx for H7;
+ *  STM32F767xx for F7).
  * ------------------------------------------------------------------ */
 #if defined(STM32F030x6) || defined(STM32F0)
 #define OW_FAMILY_F0
@@ -113,10 +114,12 @@
 #define OW_FAMILY_H5
 #elif defined(STM32U585xx) || defined(STM32U5)
 #define OW_FAMILY_U5
+#elif defined(STM32F767xx) || defined(STM32F7)
+#define OW_FAMILY_F7
 #elif defined(STM32H743xx) || defined(STM32H7)
 #define OW_FAMILY_H7
 #else
-#error "ow_board: no MCU selected. Pass your part's STMicroelectronics device macro (e.g. -DSTM32H743xx) or its family macro (e.g. -DSTM32H7). This is the ONLY define the library requires; OW_SYSCLK_MHZ is optional (the port core reads CMSIS SystemCoreClock when it is absent). -DSTM32F030x6/STM32F103xB/STM32F303xC/STM32F407xx/STM32F401xC/STM32F446xx/STM32G031xx/STM32G474xx/STM32L476xx/STM32C552xx/STM32H503xx/STM32U585xx/STM32H743xx or -DSTM32F0/F1/F3/F4/G0/G4/L4/C5/H5/U5/H7 are accepted. The Make/CMake builds supply it from OW_MCU/chips/<part>.mk."
+#error "ow_board: no MCU selected. Pass your part's STMicroelectronics device macro (e.g. -DSTM32H743xx) or its family macro (e.g. -DSTM32H7). This is the ONLY define the library requires; OW_SYSCLK_MHZ is optional (the port core reads CMSIS SystemCoreClock when it is absent). -DSTM32F030x6/STM32F103xB/STM32F303xC/STM32F407xx/STM32F401xC/STM32F446xx/STM32G031xx/STM32G474xx/STM32L476xx/STM32C552xx/STM32H503xx/STM32U585xx/STM32F767xx/STM32H743xx or -DSTM32F0/F1/F3/F4/G0/G4/L4/C5/H5/U5/F7/H7 are accepted. The Make/CMake builds supply it from OW_MCU/chips/<part>.mk."
 #endif
 
 /**
@@ -129,7 +132,7 @@
  * other family latches 8-bit entries.  Keeping it family-sized avoids
  * doubling the pulse buffers on 4 KB-RAM parts.
  */
-#if defined(OW_FAMILY_F4) || defined(OW_FAMILY_H7)
+#if defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_H7)
 typedef uint16_t ow_pulse_t;
 #else
 typedef uint8_t ow_pulse_t;
@@ -194,6 +197,19 @@ typedef uint8_t ow_pulse_t;
 #endif
 #if !defined(OW_HSE_MHZ)
 #define OW_HSE_MHZ 25 /* bench board: 25MHz crystal on PH0/PH1 */
+#endif
+#elif defined(OW_FAMILY_F7)
+#if !defined(OW_F7_MAX_SYSCLK_MHZ)
+#define OW_F7_MAX_SYSCLK_MHZ 216 /* F767 ceiling; 216MHz also needs over-drive */
+#endif
+#if !defined(OW_HSE_MHZ)
+#define OW_HSE_MHZ 8 /* NUCLEO-F767ZI: ST-LINK MCO 8MHz on PH0, read in bypass mode */
+#endif
+/* The NUCLEO-F767ZI drives PH0 from the ST-LINK MCO, not from a crystal, so
+ * app.c sets RCC_CR.HSEBYP before starting HSE. A board with a real 8MHz
+ * crystal overrides this with -DOW_F7_HSE_BYPASS=0. */
+#if !defined(OW_F7_HSE_BYPASS)
+#define OW_F7_HSE_BYPASS 1
 #endif
 #elif defined(OW_FAMILY_H7)
 #if !defined(OW_H7_MAX_SYSCLK_MHZ)

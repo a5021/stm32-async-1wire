@@ -53,7 +53,7 @@ static uint16_t presence_src(uint32_t idx) {
  * register word on each DMA IP rather than sitting in a header. */
 #if defined(STM32H5) || defined(STM32C5) || defined(STM32U5)
 #define TEST_PRIO_BITS OW_PORT_GPDMA_PRIO_BITS
-#elif defined(STM32F4) || defined(STM32H7)
+#elif defined(STM32F4) || defined(STM32F7) || defined(STM32H7)
 #define TEST_PRIO_BITS OW_PORT_DMA_PL
 #else
 #define TEST_PRIO_BITS OW_PORT_DMA_CCR_PL
@@ -76,7 +76,7 @@ _Static_assert(TEST_PRIO_BITS == 0u,
 #define CAP_16BIT_LO (~(DMA_CCR_EN | TEST_PRIO_BITS))
 #define CAP_8BIT_HI (DMA_CCR_EN | TEST_PRIO_BITS)
 #define CAP_8BIT_LO (~(DMA_CCR_EN | TEST_PRIO_BITS))
-#elif defined(STM32F4) || defined(STM32H7)
+#elif defined(STM32F4) || defined(STM32F7) || defined(STM32H7)
 #define WIDTH_MSIZE16 DMA_CCR_MSIZE_0
 #define WIDTH_PSIZE8 0u
 #define FEED_8BIT_HI \
@@ -164,6 +164,7 @@ static const dma_ledger_row_t k_ledger[] = {
     {"f1", 0u, 0u, "fixed request map in the silicon"},
     {"f3", 0u, 0u, "fixed request map in the silicon"},
     {"f4", 0u, 0u, "fixed request map in the silicon"},
+    {"f7", 0u, 0u, "fixed request map in the silicon"},
     /* G0/G4: no fixed map - the request is selected in the DMAMUX
      * channel (TIM1_CH2 -> 21/43, TIM1_CH4 -> 23/45). */
     {"g0", 21u, 23u, "DMAMUX channel request id"},
@@ -194,6 +195,8 @@ static const dma_ledger_row_t k_ledger[] = {
 #define CURRENT_FAMILY "f3"
 #elif defined(STM32F4)
 #define CURRENT_FAMILY "f4"
+#elif defined(STM32F7)
+#define CURRENT_FAMILY "f7"
 #elif defined(STM32G0)
 #define CURRENT_FAMILY "g0"
 #elif defined(STM32G4)
@@ -694,7 +697,7 @@ void test_dma_cr_value_macros(void) {
     TEST_ASSERT_EQUAL_UINT32(59u, (uint32_t)OW_PORT_GPDMA_REQ_TIM1_CC2);
     TEST_ASSERT_EQUAL_UINT32(61u, (uint32_t)OW_PORT_GPDMA_REQ_TIM1_CH4);
 #endif
-#elif defined(STM32F4)
+#elif defined(STM32F4) || defined(STM32F7)
     TEST_ASSERT_EQUAL_UINT32(
         (uint32_t)(DMA_SxCR_MINC | DMA_SxCR_PSIZE_0 | DMA_SxCR_MSIZE_0 |
                    (6u << DMA_SxCR_CHSEL_Pos) | DMA_SxCR_EN | TEST_PRIO_BITS),
