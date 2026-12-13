@@ -344,11 +344,13 @@ void test_apb_prescaler_div1_for_tim1(void) {
 #endif
 #elif defined(STM32F7)
     /* Preset the ready/status flags the 216MHz path waits on: the mock does not
-     * model the oscillator start, the PLL lock, the VOS/OD ramp or SWS. */
+     * model the oscillator start, the PLL lock, the over-drive ramp or SWS.
+     * VOSRDY is deliberately not preset: the F7 path does not wait on it (the
+     * flag follows the active scale and only reports once the PLL runs). */
     mock_rcc.CR = RCC_CR_HSIRDY | RCC_CR_HSERDY | RCC_CR_PLLRDY;
     mock_rcc.CFGR = RCC_CFGR_SWS_PLL;
 #if (OW_SYSCLK_MHZ) == 216
-    mock_pwr.CSR1 = PWR_CSR1_VOSRDY | PWR_CSR1_ODRDY | PWR_CSR1_ODSWRDY;
+    mock_pwr.CSR1 = PWR_CSR1_ODRDY | PWR_CSR1_ODSWRDY;
 #endif
     configure_system_clock();
     TEST_ASSERT_EQUAL_UINT8(1, app_clock_ok());

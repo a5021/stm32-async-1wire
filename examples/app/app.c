@@ -1184,7 +1184,8 @@ void configure_system_clock(void) {
 #elif defined(OW_FAMILY_F7)
 /* F7 216MHz bring-up, ordered from the reset state:
  *
- *  1. PWR clock on, VOS scale 1, wait VOSRDY.
+ *  1. PWR clock on, VOS scale 1 (no VOSRDY wait: the flag follows the active
+ *     scale and is only meaningful once the PLL runs).
  *  2. Start the PLL source: HSE in bypass mode (the NUCLEO-F767ZI feeds PH0
  *     from the ST-LINK MCO) or HSI16.  The source is selected by
  *     -DOW_F7_PLL_HSI; HSE is the default because it is the more accurate
@@ -1230,10 +1231,13 @@ void configure_system_clock(void) {
     /* PWR is on APB1; its clock must be on before CR1/CSR1 are writable. */
     RCC->APB1ENR |= RCC_APB1ENR_PWREN;
     /* VOS scale 1 before the PLL is started: the field is 0b11 for scale 1
-     * (the bit suffix is not a scale number; VOS_0 alone selects scale 3). */
+     * (the bit suffix is not a scale number; VOS_0 alone selects scale 3).
+     * Do not wait for VOSRDY here: on F7 the flag reports the *active* scale,
+     * and the active scale is only re-evaluated once the PLL runs (the same
+     * RM0390 note the F4 over-drive branch records). The reset value is
+     * already scale 1, so this write is an explicit no-op on a cold boot and
+     * the first meaningful ready flag is ODRDY below. */
     PWR->CR1 = (PWR->CR1 & ~PWR_CR1_VOS) | (3u << PWR_CR1_VOS_Pos);
-    OW_CLOCK_WAIT_OR_ABORT_EX(PWR->CSR1, PWR_CSR1_VOSRDY,
-                              ow_f7_clock_failure = OW_F7_CLOCK_FAIL_VOS_READY;);
 #if defined(OW_F7_PLL_HSI)
     RCC->CR |= RCC_CR_HSION;
     OW_CLOCK_WAIT_OR_ABORT_EX(RCC->CR, RCC_CR_HSIRDY,
@@ -1780,9 +1784,6 @@ static void app_stop_on_clock_failure(void) {
 #elif defined(OW_FAMILY_F7)
     const char* msg;
     switch (ow_f7_clock_failure) {
-    case OW_F7_CLOCK_FAIL_VOS_READY:
-        msg = "\r\nFATAL: VOS scale 1 did not reach VOSRDY.\r\n";
-        break;
     case OW_F7_CLOCK_FAIL_HSE_READY:
         msg = "\r\nFATAL: HSE did not report ready. The Nucleo feeds PH0 from the ST-LINK MCO (8MHz, bypass); check the ST-LINK USB and OW_F7_HSE_BYPASS.\r\n";
         break;

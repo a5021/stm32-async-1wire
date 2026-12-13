@@ -299,7 +299,6 @@ uint8_t app_clock_ok(void);
  * app_clock_ok() == 0. Values are stable for log/test comparison. */
 enum {
     OW_F7_CLOCK_FAIL_NONE = 0u,
-    OW_F7_CLOCK_FAIL_VOS_READY,
     OW_F7_CLOCK_FAIL_HSE_READY,
     OW_F7_CLOCK_FAIL_HSI_READY,
     OW_F7_CLOCK_FAIL_PLL_READY,
