@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- **STM32F7 family support (NUCLEO-F767ZI).** The F767ZI joins the port with
+  the F4-style TIM1 CH3/CH4 engine on PA10 and DMA2 streams 2/4 (`CHSEL=6`).
+  The default clock is 216 MHz from the 8 MHz ST-LINK MCO on PH0 (HSE bypass,
+  VOS scale 1 + over-drive, 7 WS); `-DOW_F7_PLL_HSI` builds the same 216 MHz
+  from HSI16 instead, and `SYSCLK_MHZ=16` is the raw-HSI bring-up clock. The
+  console is USART3 on PD8, the on-board ST-LINK VCP. The linker script keeps
+  every buffer in SRAM1+SRAM2 because DTCM is not DMA-reachable. Host tests,
+  the CMSIS mock and the clock checks cover HSE/HSI/raw-HSI.
 
 ## [3.2.0] - 2026-11-15
 

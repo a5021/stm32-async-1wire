@@ -19,6 +19,8 @@
 #include "stm32f3xx.h"
 #elif defined(OW_FAMILY_F4)
 #include "stm32f4xx.h"
+#elif defined(OW_FAMILY_F7)
+#include "stm32f7xx.h"
 #elif defined(OW_FAMILY_G0)
 #include "stm32g0xx.h"
 #elif defined(OW_FAMILY_G4)

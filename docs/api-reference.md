@@ -143,7 +143,7 @@ hardware bus-release sentinel, not an extra slot (a single-slot write uses a
 separate path and reads only entry 0). `onewire_encode_byte()` is declared in
 `inc/onewire.h`; the `ow_pulse_t` type is defined in `inc/ow_board.h` (included
 by `onewire.h`). It is 8 bits wide on F0/F1/F3/G0/G4/L4/C5/H5 and 16 bits on
-F4/H7.
+F4/F7/H7.
 
 Two startup checks guard the two silent mismatches between the archive and the
 application. `onewire_config_token()` reports the `OW_CONFIG_TOKEN` the

@@ -12,7 +12,7 @@
 #include "mock_target.h"
 #include "onewire.h"
 #include "unity.h"
-#if defined(STM32F4) || defined(STM32G4) || defined(STM32L4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
+#if defined(STM32F4) || defined(STM32F7) || defined(STM32G4) || defined(STM32L4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
 #include "app.h" /* configure_system_clock() test surface */
 #endif
 
@@ -341,6 +341,46 @@ void test_apb_prescaler_div1_for_tim1(void) {
     TEST_ASSERT_EQUAL_UINT32(
         (OW_SYSCLK_MHZ) * 2u,
         (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLN_Pos) & 0x1FFu);
+#endif
+#elif defined(STM32F7)
+    /* Preset the ready/status flags the 216MHz path waits on: the mock does not
+     * model the oscillator start, the PLL lock, the VOS/OD ramp or SWS. */
+    mock_rcc.CR = RCC_CR_HSIRDY | RCC_CR_HSERDY | RCC_CR_PLLRDY;
+    mock_rcc.CFGR = RCC_CFGR_SWS_PLL;
+#if (OW_SYSCLK_MHZ) == 216
+    mock_pwr.CSR1 = PWR_CSR1_VOSRDY | PWR_CSR1_ODRDY | PWR_CSR1_ODSWRDY;
+#endif
+    configure_system_clock();
+    TEST_ASSERT_EQUAL_UINT8(1, app_clock_ok());
+#if (OW_SYSCLK_MHZ) == 216
+    /* PWR clock on, VOS scale 1 (0b11, not VOS_0 alone), both over-drive
+     * halves enabled, 7 wait states + prefetch + ART. */
+    TEST_ASSERT_EQUAL_UINT32(RCC_APB1ENR_PWREN, mock_rcc.APB1ENR & RCC_APB1ENR_PWREN);
+    TEST_ASSERT_EQUAL_UINT32(3u << PWR_CR1_VOS_Pos, mock_pwr.CR1 & PWR_CR1_VOS);
+    TEST_ASSERT_EQUAL_UINT32(PWR_CR1_ODEN, mock_pwr.CR1 & PWR_CR1_ODEN);
+    TEST_ASSERT_EQUAL_UINT32(PWR_CR1_ODSWEN, mock_pwr.CR1 & PWR_CR1_ODSWEN);
+    TEST_ASSERT_EQUAL_UINT32(FLASH_ACR_PRFTEN | FLASH_ACR_ARTEN | FLASH_ACR_LATENCY_7WS,
+                             mock_flash.ACR);
+    /* APB1 /4 = 54MHz, APB2 /2 = 108MHz; TIM1 = 2 x PCLK2 = 216MHz. */
+    TEST_ASSERT_EQUAL_UINT32(RCC_CFGR_PPRE1_DIV4, mock_rcc.CFGR & RCC_CFGR_PPRE1_Msk);
+    TEST_ASSERT_EQUAL_UINT32(RCC_CFGR_PPRE2_DIV2, mock_rcc.CFGR & RCC_CFGR_PPRE2_Msk);
+#if defined(OW_F7_PLL_HSI)
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_rcc.PLLCFGR & RCC_PLLCFGR_PLLSRC_HSE);
+    TEST_ASSERT_EQUAL_UINT32(16u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLM_Pos) & 0x3Fu);
+#else
+    TEST_ASSERT_EQUAL_UINT32(RCC_PLLCFGR_PLLSRC_HSE, mock_rcc.PLLCFGR & RCC_PLLCFGR_PLLSRC_HSE);
+    TEST_ASSERT_EQUAL_UINT32(OW_HSE_MHZ, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLM_Pos) & 0x3Fu);
+#endif
+    TEST_ASSERT_EQUAL_UINT32(432u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLN_Pos) & 0x1FFu);
+    TEST_ASSERT_EQUAL_UINT32(0u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLP_Pos) & 0x3u);
+    TEST_ASSERT_EQUAL_UINT32(9u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLQ_Pos) & 0xFu);
+    TEST_ASSERT_EQUAL_UINT32(2u, (mock_rcc.PLLCFGR >> RCC_PLLCFGR_PLLR_Pos) & 0x7u);
+#else
+    /* Raw HSI16: 0 wait states + prefetch/ART, no over-drive, APB /1. */
+    TEST_ASSERT_EQUAL_UINT32(FLASH_ACR_PRFTEN | FLASH_ACR_ARTEN, mock_flash.ACR);
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_pwr.CR1 & (PWR_CR1_ODEN | PWR_CR1_ODSWEN));
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_rcc.CFGR & RCC_CFGR_PPRE1_Msk);
+    TEST_ASSERT_EQUAL_UINT32(0u, mock_rcc.CFGR & RCC_CFGR_PPRE2_Msk);
 #endif
 #elif defined(STM32G0)
     /* G0: single APB bus — PPRE must be /1 (field = 0) */
@@ -910,6 +950,22 @@ void test_console_baud_divisor(void) {
 }
 #endif /* STM32F4 */
 
+#if defined(STM32F7)
+/*-------------------------------------------------------------
+ *  F7 console divisor: USART3 rides APB1, so PCLK1 = 54MHz at 216MHz
+ *  (PPRE1=/4) and 16MHz on the raw-HSI bring-up clock. The BRR write
+ *  lives in hardware_init(), which no host build compiles, so this
+ *  pins the app.h value the target actually programs.
+ *-------------------------------------------------------------*/
+void test_f7_console_baud_divisor(void) {
+    uint32_t pclk1_expected = ((OW_SYSCLK_MHZ) == 216) ? 54u : 16u;
+    uint32_t brr_expected = (pclk1_expected * 1000000u + 57600u) / 115200u;
+    TEST_ASSERT_EQUAL_UINT32(pclk1_expected, (uint32_t)OW_F7_PCLK1_MHZ);
+    TEST_ASSERT_EQUAL_UINT32(brr_expected, (uint32_t)OW_F7_CONSOLE_BRR);
+    TEST_ASSERT_TRUE(brr_expected > 50u && brr_expected < 2000u);
+}
+#endif /* STM32F7 */
+
 #if defined(STM32G4)
 /*-------------------------------------------------------------
  *  The console UART divisor must follow the APB prescalers.
@@ -1078,6 +1134,9 @@ void run_test_timing(void) {
     TEST_RUN(test_ic4f_matches_the_documented_tier);
 #if defined(STM32F4)
     TEST_RUN(test_console_baud_divisor);
+#endif
+#if defined(STM32F7)
+    TEST_RUN(test_f7_console_baud_divisor);
 #endif
 #if defined(STM32G4)
     TEST_RUN(test_g4_console_baud_divisor);

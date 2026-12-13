@@ -162,6 +162,21 @@ monitor them (D2 = PIOA, D3 = PIOB) for the published capture. The library
 default stays `PL=0`. Details:
 [STM32F4 hardware notes](../port/stm32f4/HARDWARE-NOTES.md).
 
+### STM32F767ZI (NUCLEO-F767ZI)
+The F767ZI uses the same TIM1 CH3/CH4 topology on **PA10** (AF1) and DMA2
+streams 2/4 (`CHSEL=6`). The default 216 MHz clock starts the 8 MHz ST-LINK MCO
+on PH0 in HSE bypass mode (VOS scale 1 + over-drive, 7 WS); `-DOW_F7_PLL_HSI`
+builds 216 MHz from HSI16 instead, and `SYSCLK_MHZ=16` is the raw-HSI bring-up
+clock. The console is **USART3 PD8** (AF7), the on-board ST-LINK virtual COM
+port, so no external USB-UART is needed.
+Board-specific cautions: **PA10 is also USB_OTG_FS_ID**, and **PA9 is
+USB_OTG_FS_VBUS**; keep the USB FS connector unused. A micro-A cable would
+ground ID while the parasite strong pull-up drives the same pin HIGH. The
+linker script keeps all buffers in SRAM1+SRAM2 (`0x20020000`, 384 KB) because
+the 128 KB DTCM at `0x20000000` is not DMA-reachable.
+Bench checklist before trusting the port: measure PH0 (8 MHz vs 16 MHz), scope
+PA10 idle with the external pull-up, confirm the ST-LINK VCP enumerates, and
+check the strong-pull-up droop with every parasite device converting.
 ### STM32C552CET6 (WeAct 48-pin Core Board)
 
 Validated on a WeAct STM32C5 48-pin Core Board: 7 × DS18B20 in parasite power

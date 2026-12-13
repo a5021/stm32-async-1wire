@@ -105,7 +105,7 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make` / `make all` | Build release |
 | `make debug` | Build with debug symbols |
 | `make test` | Build and run host tests (PC toolchain) |
-| `make test-all-families` | Run the plain host suite once per backend in `OW_HOST_TEST_TARGETS` (f0/f1/f3/f4/g0/g4/l4/c5/h5/u5/h7), the local equivalent of the CI family matrix; eleven families, all host-modeled |
+| `make test-all-families` | Run the plain host suite once per backend in `OW_HOST_TEST_TARGETS` (f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7), the local equivalent of the CI family matrix; twelve families, all host-modeled |
 | `make check` | Pre-push gate: formatting, `cppcheck`, version declarations, the public-API snapshot, the HIL parsers and the published stress report; needs no compiler or ARM toolchain |
 | `make test-stress-report` | Regenerate the stress report from `docs/stress/results.json`, compare it with the committed page, and decode every linked capture (no hardware) |
 | `make format-check` | Check formatting with the file list and `clang-format` version the `format` job uses |
@@ -142,7 +142,7 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make test-ram` | Gate the firmware `.bss` budgets against the exact ceilings recorded in `tests/check_ram_budget.sh` (Arm toolchain + CMSIS deps). `sh tests/check_ram_budget.sh --consumer <elf>` applies the same gate to a CMake-built image without building anything |
 | `make test-hil` | Run the on-demand hardware-in-the-loop harness against an attached bench (see [Hardware-in-the-Loop (HIL)](#hardware-in-the-loop-hil)). Not in CI — it needs an ST-Link and real sensors, and skips cleanly when none is attached. `HIL_SCRIPT=smoke\|scan\|stats\|lowpower\|ds2431\|ds2413\|dma_pressure` picks the check; `HIL_MCU`, `HIL_PORT`, `HIL_EXT`, `HIL_TIMEOUT`, `HIL_SYSCLK_MHZ`, `HIL_TIM1_MHZ` and `EXPECTED_DEVICES` tune it |
 | `make test-chips` | Check the part matrix: every `chips/<part>.mk` names repository files that exist, its scalars are well formed, and an unknown family or part is rejected. No toolchain and no CMSIS download needed (`tests/check_chips.sh`) |
-| `make test-clocks` | Compile-check the per-family clock defaults, including the F4 parts whose own default differs from the family one (`test-clocks-f0/f1/f3/f4/g0/g4/l4/c5/h5/u5/h7`, where the F4 one covers `f401xc` and `f446xx`) |
+| `make test-clocks` | Compile-check the per-family clock defaults, including the F4 parts whose own default differs from the family one (`test-clocks-f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7`, where the F4 one covers `f401xc` and `f446xx`) |
 | `make fuzz-all` | Build and run all fuzz harnesses (requires host-side Clang; `FUZZ_TIME=N` for duration). Each harness seeds its working corpus from `tests/fuzz/corpus/` and a shared 1-Wire command dictionary (DS18B20 + DS2431 opcodes); CI caches the grown corpus |
 | `make fuzz-crc8` | Fuzz `onewire_crc8` alone |
 | `make fuzz-crc16` | Fuzz `onewire_crc16` alone against a bit-wise reference and the append-CRC residue (no call back into the helper under test) |
@@ -254,7 +254,7 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
     the transfer width and direction, the address-increment bit, the timer
     repetition count, the peripheral request each channel must carry, and the
     accounting after the run (every scheduled transfer fired, both channels
-    drained). The same table runs on all eleven host-modeled families (every
+    drained). The same table runs on all twelve host-modeled families (every
     buildable backend). The per-family encoding of the same guarantee is pinned
     separately
     (`test_dma_cr_value_macros`)
@@ -812,6 +812,7 @@ A ready-made consumer lives in `tests/integration/platformio/` — copy that dir
     `STM32L476xx` (Cortex-M4) with `OW_MCU=STM32L476xx`;
     `STM32C552xx` (Cortex-M33) with `OW_MCU=STM32C552xx`;
     `STM32H503xx` (Cortex-M33) with `OW_MCU=STM32H503xx`;
+    `STM32F767xx` (Cortex-M7) with `OW_MCU=STM32F767xx`;
     `STM32H743xx` (Cortex-M7) with `OW_MCU=STM32H743xx`.
 
 -   **Target Selection:** `make OW_MCU=STM32F030x6` builds for the STM32F0 backend
@@ -834,7 +835,9 @@ A ready-made consumer lives in `tests/integration/platformio/` — copy that dir
     `make OW_MCU=STM32C552xx` for the STM32C5 backend (144 MHz HSE->PSI default,
     `port/stm32c5/STM32C552CE_FLASH.ld`),
     `make OW_MCU=STM32H503xx` for the STM32H5 backend (64 MHz default clock,
-    `port/stm32h5/STM32H503CB_FLASH.ld`) and
+    `port/stm32h5/STM32H503CB_FLASH.ld`),
+    `make OW_MCU=STM32F767xx` for the STM32F7 backend (216 MHz default clock
+    with over-drive, `port/stm32f7/STM32F767ZI_FLASH.ld`) and
     `make OW_MCU=STM32H743xx` for the STM32H7 backend (240 MHz default clock,
     `port/stm32h7/STM32H743VI_FLASH.ld`). Each part's
     identity lives in its own `chips/<part>.mk`. The default
@@ -910,6 +913,13 @@ make EXT="-DOW_LOW_POWER=1"  # enable WFE sleep path
 make EXT="-DOW_PARASITE_POWER=1"  # parasite guard-band default
 make EXT="-DONEWIRE_SHORT_PULSE_MAX=15 -DDS18B20_MAX_DEVICES=16"
 ```
+**F7 clock source.** The F767 builds at 216 MHz from HSE 8 MHz by default. On
+the NUCLEO-F767ZI that HSE is the ST-LINK MCO on PH0, so app.c starts it in
+bypass mode; a board with a real 8 MHz crystal sets `-DOW_F7_HSE_BYPASS=0`.
+`-DOW_F7_PLL_HSI` builds the same 216 MHz from HSI16 instead (PLLM=16), which
+removes the ST-LINK-MCO dependency at the cost of the RC's frequency tolerance.
+Both paths enable VOS scale 1 and over-drive; the console is USART3 on PD8, the
+on-board ST-LINK VCP.
 
 CMake: the `OW_STATS_ENABLE` flag is not a CMake option.  With
 `-DOW_BUILD_EXAMPLES=ON` it is applied automatically to

@@ -93,6 +93,16 @@ BENCH_PROFILES = {
         "device_id": "0x450",
         "ext": "-DOW_PARASITE_POWER=1",
     },
+    "STM32F767xx": {
+        # NUCLEO-F767ZI: the ST-LINK MCO drives PH0 (8MHz, HSE bypass) and the
+        # console is USART3 PD8/PD9, the on-board ST-LINK VCP. No external
+        # USB-TTL. PA10 is the bus and also USB_OTG_FS_ID, so the USB FS
+        # connector must stay unused. No LA marker by default: PA11 is the USB
+        # FS DM pin on this board.
+        "hints": ("STM32F767", "STM32F7xx"),
+        "device_id": "0x451",
+        "ext": "-DOW_PARASITE_POWER=1",
+    },
 }
 
 DEVICE_NAME_RE = re.compile(r"Device name\s+:\s*(.+)")

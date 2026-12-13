@@ -94,6 +94,8 @@
 #include "stm32f0xx.h"
 #elif defined(OW_FAMILY_F4)
 #include "stm32f4xx.h"
+#elif defined(OW_FAMILY_F7)
+#include "stm32f7xx.h"
 #elif defined(OW_FAMILY_C5)
 #include "stm32c5xx.h"
 #elif defined(OW_FAMILY_H5)
@@ -191,7 +193,7 @@
 #if (STRESS_LOAD_HIGH != 0) && (STRESS_LOAD_HIGH != 1)
 #error "STRESS_LOAD_HIGH must be 0 or 1"
 #endif
-#if STRESS_LOAD_HIGH && !defined(OW_FAMILY_F0) && !defined(OW_FAMILY_F4)
+#if STRESS_LOAD_HIGH && !defined(OW_FAMILY_F0) && !defined(OW_FAMILY_F4) && !defined(OW_FAMILY_F7)
 #error "STRESS_LOAD_HIGH is an F0/F4 channel/stream-selection knob"
 #endif
 
@@ -222,7 +224,7 @@
 #if STRESS_MARKER && (STRESS_MARKER_PIN == 13 || STRESS_MARKER_PIN == 14)
 #error "STRESS_MARKER_PIN collides with SWD (PA13/PA14)"
 #endif
-#if STRESS_MARKER && !defined(OW_FAMILY_H5) && !defined(OW_FAMILY_F4) && !defined(OW_FAMILY_F0)
+#if STRESS_MARKER && !defined(OW_FAMILY_H5) && !defined(OW_FAMILY_F4) && !defined(OW_FAMILY_F7) && !defined(OW_FAMILY_F0)
 #error "STRESS_MARKER is wired on the F0/F4/H5 benches only"
 #endif
 #if STRESS_MARKER && defined(OW_FAMILY_F0) && (STRESS_MARKER_PIN == 11)
@@ -231,7 +233,7 @@
 
 /* Families with a load generator. Every other family compiles the example and
  * runs level 0 with `stress=unsupported` in the banner. */
-#if defined(OW_FAMILY_F0) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_H5)
+#if defined(OW_FAMILY_F0) || defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_H5)
 #define STRESS_SUPPORTED 1
 #else
 #define STRESS_SUPPORTED 0
@@ -466,7 +468,7 @@ static uint8_t stress_load_error(void) {
     return (DMA1->ISR & (STRESS_LOAD0_TEIF | STRESS_LOAD1_TEIF)) ? 1u : 0u;
 }
 
-#elif defined(OW_FAMILY_F4)
+#elif defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7)
 
 /* Stream 0/1 carry the two load patterns by default. Memory-to-memory is
  * DIR=0b10 on the F4 stream (there is no MEM2MEM bit, unlike the F0 channel

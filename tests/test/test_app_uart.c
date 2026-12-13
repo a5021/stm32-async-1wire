@@ -11,6 +11,8 @@
 #include "app.h"
 #if defined(STM32F4)
 #include "stm32f4xx.h"
+#elif defined(STM32F7)
+#include "stm32f7xx.h"
 #elif defined(STM32F0)
 #include "stm32f0xx.h"
 #elif defined(STM32F3)
@@ -36,7 +38,13 @@
 #include "unity.h"
 #include <stdint.h>
 
-#if defined(STM32G0) || defined(STM32G4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
+#if defined(STM32F7)
+/* F7: USART v2, but the console is USART3 (ST-LINK VCP). */
+#define TXE_BIT USART_ISR_TXE
+#define TX_SR ISR
+#define TX_DR TDR
+#define MOCK_USART mock_usart3
+#elif defined(STM32G0) || defined(STM32G4) || defined(STM32C5) || defined(STM32H5) || defined(STM32U5) || defined(STM32H7)
 #define TXE_BIT USART_ISR_TXE_TXFNF
 #define TX_SR ISR
 #define TX_DR TDR
@@ -55,18 +63,21 @@
 #define TX_SR SR
 #define TX_DR DR
 #endif
+#ifndef MOCK_USART
+#define MOCK_USART mock_usart1
+#endif
 
 /* Drain any bytes left in the static ring buffer from earlier tests. */
 static void uart_drain(void) {
-    mock_usart1.TX_SR |= TXE_BIT;
+    MOCK_USART.TX_SR |= TXE_BIT;
     uart_flush();
 }
 
 /* Pop one enqueued byte (drives the mocked USART TX data register). */
 static uint8_t uart_pop(void) {
-    mock_usart1.TX_SR |= TXE_BIT;
+    MOCK_USART.TX_SR |= TXE_BIT;
     uart_poll_tx();
-    return (uint8_t)mock_usart1.TX_DR;
+    return (uint8_t)MOCK_USART.TX_DR;
 }
 
 static void expect_str(const char* s) {
@@ -125,7 +136,7 @@ void test_uart_buffer_full_drops_byte(void) {
 
     /* Leave exactly one free slot, then a too-long string is partially queued
      * (uart_write_str breaks out once the buffer fills). */
-    mock_usart1.TX_SR |= TXE_BIT;
+    MOCK_USART.TX_SR |= TXE_BIT;
     uart_poll_tx();
     TEST_ASSERT_EQUAL_INT(1, uart_write_str("ZZ"));
     uart_drain();

@@ -223,6 +223,35 @@ _Static_assert((OW_H7_PCLK2_MHZ) * 2u == (OW_TIM1_MHZ),
                "H7: APB2 timer clock must be 2 x PCLK2");
 #endif
 #endif /* OW_FAMILY_H7 */
+/* --- F7 console divisor ----------------------------------------------------
+ *
+ * The console rides USART3 on PD8, the NUCLEO-F767ZI's ST-LINK VCP, so the
+ * divisor follows APB1 rather than APB2. At 216MHz PPRE1=/4 gives PCLK1 =
+ * 54MHz; the raw-HSI16 bring-up clock leaves every prescaler at /1. This lives
+ * here rather than in app.c for the same reason as the other families: the
+ * BRR write is inside hardware_init(), which no host build compiles, so
+ * test_timing pins OW_F7_CONSOLE_BRR instead.
+ */
+#if defined(OW_FAMILY_F7)
+#if (OW_SYSCLK_MHZ) == 216
+#define OW_F7_APB1_DIV 4u
+#define OW_F7_APB2_DIV 2u
+#elif (OW_SYSCLK_MHZ) == 16
+#define OW_F7_APB1_DIV 1u
+#define OW_F7_APB2_DIV 1u
+#else
+#error "F7 console clock supports 216MHz (HSE or HSI PLL) and 16MHz raw HSI only"
+#endif
+/** @brief APB1 peripheral clock in MHz (USART3 console path) */
+#define OW_F7_PCLK1_MHZ ((OW_SYSCLK_MHZ) / OW_F7_APB1_DIV)
+/** @brief APB2 peripheral clock in MHz (TIM1 kernel clock path) */
+#define OW_F7_PCLK2_MHZ ((OW_SYSCLK_MHZ) / OW_F7_APB2_DIV)
+/** @brief Console BRR on USART3/APB1 at 115200 baud */
+#define OW_F7_CONSOLE_BRR USART_BRR_CALC(OW_F7_PCLK1_MHZ * 1000000u, 115200)
+_Static_assert((OW_SYSCLK_MHZ) % (int)OW_F7_APB1_DIV == 0 &&
+                   (OW_SYSCLK_MHZ) % (int)OW_F7_APB2_DIV == 0,
+               "F7: PCLK is derived as SYSCLK/div in integer MHz, so SYSCLK must divide by both APB prescalers");
+#endif /* OW_FAMILY_F7 */
 
 /**
  * @brief Initialize system clock, USART1 TX and the busy LED GPIO
@@ -242,9 +271,9 @@ void app_init(void);
 uint32_t app_millis(void);
 #endif
 
-#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7))
+#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7))
 /**
- * @brief Configure system clock (exposed for the F4/G4/L4/C5/H5/H7 host harness)
+ * @brief Configure system clock (exposed for the F4/F7/G4/L4/C5/H5/H7 host harness)
  * @note On target builds this is file-local and force-inlined in app.c.
  *       Under DS18B20_TEST_HARNESS the F4/G4/L4/C5 suite drives the real clock
  *       path against the RCC/FLASH mocks (test_timing), so it needs external
@@ -253,9 +282,9 @@ uint32_t app_millis(void);
 void configure_system_clock(void);
 #endif
 
-#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_F4) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7))
+#if defined(DS18B20_TEST_HARNESS) && (defined(OW_FAMILY_F4) || defined(OW_FAMILY_F7) || defined(OW_FAMILY_G4) || defined(OW_FAMILY_L4) || defined(OW_FAMILY_C5) || defined(OW_FAMILY_H5) || defined(OW_FAMILY_U5) || defined(OW_FAMILY_H7))
 /**
- * @brief Whether the requested clock actually started (F4/G4/L4/C5/H5/H7 harness surface)
+ * @brief Whether the requested clock actually started (F4/F7/G4/L4/C5/H5/H7 harness surface)
  * @note F4/G4/L4/C5/H5/H7 report a clock that never came up through this rather than through a
  *       return value: changing configure_system_clock()'s signature changed
  *       codegen in the families that cannot fail, for no benefit. 1 = running,
@@ -264,6 +293,23 @@ void configure_system_clock(void);
 uint8_t app_clock_ok(void);
 #endif
 
+#if defined(OW_FAMILY_F7)
+/* Stages at which the F7 216MHz bring-up can fail; reported by
+ * app_f7_clock_failure() after configure_system_clock() returns with
+ * app_clock_ok() == 0. Values are stable for log/test comparison. */
+enum {
+    OW_F7_CLOCK_FAIL_NONE = 0u,
+    OW_F7_CLOCK_FAIL_VOS_READY,
+    OW_F7_CLOCK_FAIL_HSE_READY,
+    OW_F7_CLOCK_FAIL_HSI_READY,
+    OW_F7_CLOCK_FAIL_PLL_READY,
+    OW_F7_CLOCK_FAIL_OD_READY,
+    OW_F7_CLOCK_FAIL_ODSW_READY,
+    OW_F7_CLOCK_FAIL_SYSCLK_SWITCH,
+    OW_F7_CLOCK_FAIL_CLOCK_RATE
+};
+uint8_t app_f7_clock_failure(void);
+#endif
 #if defined(OW_FAMILY_H7)
 /* Stages at which the H7 bring-up can fail; reported by
  * app_h7_clock_failure() after configure_system_clock() returns with

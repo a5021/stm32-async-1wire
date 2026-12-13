@@ -54,6 +54,9 @@
 │   │   ├── project-f401cc.jdebug   # SEGGER Ozone project (STM32F401CC, SWD)
 │   │   ├── project-f446re.jdebug   # SEGGER Ozone project (STM32F446xE, SWD)
 │   │   └── HARDWARE-NOTES.md  # F4-specific DMA/timing notes
+│   ├── stm32f7/            # STM32F7: TIM1 + DMA2 + PA10
+│   │   ├── STM32F767ZI_FLASH.ld  # Linker script, STM32F767ZI (2MB flash / 384KB SRAM1+SRAM2, no DTCM)
+│   │   └── project-f767zi.jdebug  # SEGGER Ozone project (STM32F767ZI, SWD; no J-Flash: ST-Link flow)
 │   ├── stm32h5/            # STM32H5: TIM1 + GPDMA1 + PA10
 │   │   ├── STM32H503CB_FLASH.ld  # Linker script, STM32H503CB (128KB flash / 32KB RAM)
 │   │   └── project-h503cb.jdebug  # SEGGER Ozone project (STM32H503CB, SWD; no J-Flash: CoreID unverified)
@@ -73,6 +76,7 @@
 │   ├── f303xc.mk           #   OW_TARGET/OW_CHIP pair selects them too)
 │   ├── f401xc.mk           # 256KB flash / 64KB RAM
 │   ├── f446xx.mk           # 512KB flash / 128KB RAM, 180MHz default
+│   ├── f767zi.mk           # 2MB flash / 384KB SRAM, 216MHz HSE8 (ST-LINK MCO) default
 │   ├── g474cb.mk           # 128KB flash / 96KB RAM, 170MHz default (WeAct G474 Long, 8MHz HSE)
 │   ├── l476rg.mk           # 1MB flash / 96KB SRAM1, 80MHz HSI16 default (NUCLEO-L476RG, no HSE)
 │   ├── c552ce.mk           # 512KB flash / 128KB SRAM, 144MHz HSE->PSI default (WeAct C5 48-pin, 8MHz HSE)
@@ -81,7 +85,7 @@
 │   └── h743vi.mk           # 2MB flash / 512KB AXI SRAM1, 240MHz HSE+PLL default (WeAct Studio STM32H7XX, 25MHz HSE)
 ├── src/                    # Library sources (the engine headers are private to the library)
 │   ├── ow_port.h           # 1-Wire port layer: TIM1+DMA engine (private; only src/onewire.c reaches it)
-│   ├── ow_mcu.h            # Per-family register/DMA facts for the engine (private; 11 family sections)
+│   ├── ow_mcu.h            # Per-family register/DMA facts for the engine (private; 12 family sections)
 │   ├── ow_gpdma.h          # Shared GPDMA/LPDMA transfer-register vocabulary (H5/C5/U5)
 │   ├── ow_compiler.h       # Private compiler-attribute shim for the driver sources
 │   ├── ow_glue.h           # Internal bridge: timed waits and state-machine kicks
