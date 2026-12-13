@@ -183,6 +183,7 @@ make test        # host tests against the STM32F1 backend mock
 make test-f0     # same suite against the STM32F0 backend mock
 make test-f3     # same suite against the STM32F3 backend mock
 make test-f4     # same suite against the STM32F4 backend mock
+make test-f7     # same suite against the STM32F7 backend mock (216/16 MHz)
 make test-g0     # same suite against the STM32G0 backend mock
 make test-g4     # same suite against the STM32G4 backend mock
 make test-l4     # same suite against the STM32L4 backend mock
@@ -217,7 +218,11 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
    `ds18b20_test_l4_16mhz.exe`; the H7 target runs its 64 MHz and 480/240 MHz
    variants `ds18b20_test_h7_64mhz.exe` and
    `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 330 against G0
-   (which adds two DMAMUX request-routing tests), 331 against G4 (same two
+   (which adds two DMAMUX request-routing tests) and F7 (which adds the
+   console-baud test and the clock-failure-stage test; the F7 target also runs
+   HSI16+PLL, raw-HSI and crystal-HSE variants
+   `ds18b20_test_f7_hsi216mhz.exe`, `ds18b20_test_f7_16mhz.exe` and
+   `ds18b20_test_f7_crystal216mhz.exe`, same count), 331 against G4 (same two
    DMAMUX tests plus the G4 console-baud test; the 16 MHz variant
    `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 332 against H5,
    C5 and U5 (all add the two request-routing tests, a console-baud test and the
@@ -291,9 +296,10 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
 Separate opt-in builds extend the suite: `make test-active` (active-drive, 8
 tests + the 35-test DS2431 and 14-test DS2413 suites, every family),
 `make test-lowpower` (full suite + low-power WFE path: 345 tests against
-F0/F1, 346 against F3/F4/L4/H7, 347 against G0, 348 against G4, 349 against H5,
-C5 and U5, plus the same 35 DS2431 and 14 DS2413 tests) and `make test-ndebug`
-(341 / 342 / 343 / 344 / 345 + the same 35 + 14, asserts off).
+F0/F1, 346 against F3/F4/L4/H7, 347 against G0 and F7, 348 against G4, 349
+against H5, C5 and U5, plus the same 35 DS2431 and 14 DS2413 tests) and
+`make test-ndebug` (341 / 342 / 343 / 344 / 345 + the same 35 + 14, where F7
+sits in the 343 group, asserts off).
 
 ### Does the suite actually notice a broken DMA contract?
 
@@ -918,8 +924,9 @@ the NUCLEO-F767ZI that HSE is the ST-LINK MCO on PH0, so app.c starts it in
 bypass mode; a board with a real 8 MHz crystal sets `-DOW_F7_HSE_BYPASS=0`.
 `-DOW_F7_PLL_HSI` builds the same 216 MHz from HSI16 instead (PLLM=16), which
 removes the ST-LINK-MCO dependency at the cost of the RC's frequency tolerance.
-Both paths enable VOS scale 1 and over-drive; the console is USART3 on PD8, the
-on-board ST-LINK VCP.
+Both paths write VOS scale 1, start the PLL, check `VOSRDY` and only then
+enable over-drive (`VOSRDY` reports the active scale and stays clear while the
+PLL is off). The console is USART3 on PD8, the on-board ST-LINK VCP.
 
 CMake: the `OW_STATS_ENABLE` flag is not a CMake option.  With
 `-DOW_BUILD_EXAMPLES=ON` it is applied automatically to

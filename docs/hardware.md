@@ -175,11 +175,11 @@ ground ID while the parasite strong pull-up drives the same pin HIGH. The
 linker script keeps all buffers in SRAM1+SRAM2 (`0x20020000`, 384 KB) because
 the 128 KB DTCM at `0x20000000` is not DMA-reachable.
 Bench-validated on 2026-12-13 at 216 MHz from both HSE (ST-LINK MCO, bypass)
-and HSI16+PLL: 7 x DS18B20 on parasite power, one DS2431 (write/copy/read-back),
+and HSI16+PLL: 7 × DS18B20 on parasite power, one DS2431 (write/copy/read-back),
 one DS2413 (PIO), and `6_statistics` reporting 0 errors / 0 overruns. The
-216 MHz path does **not** wait for `VOSRDY` before starting the PLL: on this
-part that flag follows the active scale and only reports once the PLL runs.
-Over-drive's `ODRDY`/`ODSWRDY` are the flags that gate the 216 MHz switch.
+216 MHz path writes VOS scale 1, starts the PLL, then checks `VOSRDY` before
+enabling over-drive: on this part `VOSRDY` follows the active scale and only
+reports once the PLL runs. `ODRDY`/`ODSWRDY` gate the over-drive switch.
 ### STM32C552CET6 (WeAct 48-pin Core Board)
 
 Validated on a WeAct STM32C5 48-pin Core Board: 7 × DS18B20 in parasite power

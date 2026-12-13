@@ -361,7 +361,7 @@ jobs:
             - **216 MHz default.** 8 MHz ST-LINK MCO on PH0 in HSE bypass, VOS
               scale 1, over-drive, 7 wait states. `-DOW_F7_PLL_HSI` builds the
               same 216 MHz from HSI16; `SYSCLK_MHZ=16` is the raw-HSI fallback.
-            - **Verified on the bench.** 7 x DS18B20 in parasite power, a DS2431
+            - **Verified on the bench.** 7 × DS18B20 in parasite power, a DS2431
               write/copy/read-back and a DS2413 at 216 MHz from both HSE and
               HSI16+PLL; `6_statistics` reported 0 errors / 0 overruns.
             - **One archive.** All variants ship inside `firmware-3.3.0.zip`.

@@ -815,9 +815,9 @@ U5 and C5 latch 8-bit entries like F0, so the driver-owned sum is the same 329 B
 everywhere except F4. The C5 totals are larger for a linker-script reason, not
 a driver one: its script places the stack and the heap inside RAM, so they
 count in the image's `.bss`, while the other scripts put the stack at the top
-of RAM where it does not. The F1, F3 and H7 backends are not part of this
-gate; F1/F3 use the 8-bit layout and H7 the 16-bit one, so expect their numbers
-to land in the same range as F0 and F4 respectively.
+of RAM where it does not. The F1, F3, F7 and H7 backends are not part of this
+gate; F1/F3 use the 8-bit layout and F7/H7 the 16-bit one, so expect their
+numbers to land in the same range as F0 and F4 respectively.
 
 Whole-image ceilings on the binding part (STM32F030x6, 16 KB flash / 4 KB RAM):
 
