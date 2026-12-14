@@ -203,7 +203,7 @@ typedef uint8_t ow_pulse_t;
 #define OW_F7_MAX_SYSCLK_MHZ 216 /* F767 ceiling; 216MHz also needs over-drive */
 #endif
 #if !defined(OW_HSE_MHZ)
-#define OW_HSE_MHZ 8 /* NUCLEO-F767ZI: ST-LINK MCO 8MHz on PH0, read in bypass mode */
+#define OW_HSE_MHZ 8 /* ST-LINK MCO 8MHz on PH0, read in bypass mode */
 #endif
 /* The NUCLEO-F767ZI drives PH0 from the ST-LINK MCO, not from a crystal, so
  * app.c sets RCC_CR.HSEBYP before starting HSE. A board with a real 8MHz

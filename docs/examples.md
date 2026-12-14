@@ -85,7 +85,7 @@ make OW_MCU=STM32F446xx APP=4_scan_mode
 # ... 16MHz on the raw internal RC, or straight off the 8MHz crystal:
 make OW_MCU=STM32F446xx SYSCLK_MHZ=16 APP=4_scan_mode
 make OW_MCU=STM32F446xx HSE_MHZ=8 SYSCLK_MHZ=8 APP=4_scan_mode
-# STM32F767ZI target (NUCLEO-F767ZI, 216MHz HSE8 + over-drive default;
+# STM32F767ZI target (216MHz HSE8 + over-drive default;
 # console on USART3 PD8, the on-board ST-LINK VCP):
 make OW_MCU=STM32F767xx APP=4_scan_mode
 # ... 216MHz from HSI16 instead, or 16MHz raw HSI for bring-up:

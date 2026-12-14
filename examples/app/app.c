@@ -1450,7 +1450,7 @@ __STATIC_FORCEINLINE void hardware_init(void) {
     USART1->CR1 = USART_CR1_TE | USART_CR1_UE; // Enable USART1; TX enable only
 #endif
 #elif defined(OW_FAMILY_F7)
-    /* Console on USART3 PD8 (AF7) - the NUCLEO-F767ZI routes PD8/PD9 to the
+    /* Console on USART3 PD8 (AF7) - the board routes PD8/PD9 to the
      * ST-LINK virtual COM port, so the same USB cable that flashes the board
      * also carries the console. PA9 is not an option on this board: it is
      * wired to the USB FS VBUS divider. The busy LED is LD1 (green) on PB0,

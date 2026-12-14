@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.3.0] - 2026-12-13
 ### Added
-- **STM32F7 family support (NUCLEO-F767ZI).** The F767ZI joins the port with
+- **STM32F7 family support.** The F767ZI joins the port with
   the F4-style TIM1 CH3/CH4 engine on PA10 and DMA2 streams 2/4 (`CHSEL=6`).
   The default clock is 216 MHz from the 8 MHz ST-LINK MCO on PH0 (HSE bypass,
   VOS scale 1 + over-drive, 7 WS); `-DOW_F7_PLL_HSI` builds the same 216 MHz
