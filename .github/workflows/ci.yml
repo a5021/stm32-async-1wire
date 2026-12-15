@@ -2,9 +2,9 @@ name: Code Quality
 
 on:
   push:
-    branches: [ "master", "main" ]
+    branches: [ "main" ]
   pull_request:
-    branches: [ "master", "main" ]
+    branches: [ "main" ]
 
 jobs:
   format:
@@ -301,7 +301,7 @@ jobs:
         # The register-level port (src/ow_port.h) and the example application
         # (examples/app/) stay out for the same reason: their branch structure
         # is per-family compile-time variants (OW_PORT_* overrides, clock
-        # bring-up for eleven families, DMA-IP spellings), so merging the
+        # bring-up for twelve families, DMA-IP spellings), so merging the
         # family traces records branches that are unreachable by construction
         # in a given build. The port is still exercised by test_dma_contract,
         # test_port_init_contract, test_tim_model and the HIL bench; what this

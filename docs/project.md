@@ -46,6 +46,7 @@ For issues and questions, please open an issue on GitHub.
 - STM32F405/F407 Reference Manual (RM0090)
 - STM32F401 Reference Manual (RM0368)
 - STM32F446 Reference Manual (RM0390)
+- STM32F7 Reference Manual (RM0410)
 - STM32F303 Reference Manual (RM0316)
 - STM32G4 Reference Manual (RM0440)
 - STM32L4 Reference Manual (RM0394)

@@ -999,7 +999,7 @@ check-shell:
 
 # --- Every CMSIS family at once ---
 # The cppcheck passes (and the full host matrix in CI) need the device headers
-# of all eleven families, and within F4 the F446 is a separate download: the
+# of all twelve families, and within F4 the F446 is a separate download: the
 # pack ships every part header, but the dependency list fetches only the one
 # the selected chip names, so F407xx does not bring stm32f446xx.h with it.
 # Downloads only what is missing, so it is cheap on a tree that already has
