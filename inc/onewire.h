@@ -78,7 +78,8 @@ extern "C" {
  *  OW_TARGET family block, the OW_MCU mapping entries, TEST_CLOCK_FLAG) and
  *  CMakeLists.txt (the OW_MCU mapping, the OW_TARGET branch, the default
  *  chip) wiring, the tests/mock device header, and a case in
- *  tests/test/test_sysclk_fallback.c. */
+ *  tests/test/test_sysclk_fallback.c.  Run `make test-family-sync` afterwards:
+ *  it lists every hand-maintained family table that has to name the new one. */
 #include "ow_board.h"
 
 /** @} */

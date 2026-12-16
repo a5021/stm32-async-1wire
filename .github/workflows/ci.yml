@@ -566,6 +566,12 @@ jobs:
         # so a part added to one side could take the other's -mcpu and still
         # link. Repo-side text parse, no toolchain (see tests/check_mcu_dispatch.sh).
         run: make test-mcu-dispatch
+      - name: Check every hand-maintained family table names every family
+        # Adding a backend touches the Makefile, CMake, ow_flags, ow_board.h,
+        # the host mocks, the test-script family lists and the docs tables; a
+        # missed copy is a configure-time error or a stale row. Repo-side text
+        # parse, no toolchain (see tests/check_family_sync.sh).
+        run: make test-family-sync
       - name: Check the public headers do not leak the port register vocabulary
         # The engine is library-internal (src/ow_port.h, reached only by
         # src/onewire.c) and written in the register vocabulary at the top of

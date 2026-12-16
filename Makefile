@@ -880,6 +880,15 @@ test-chips:
 test-mcu-dispatch:
 	@sh tests/check_mcu_dispatch.sh
 
+# --- Do all hand-maintained family tables name every family? ---
+# A new backend touches the Makefile, CMake, ow_flags, ow_board.h, the host
+# mocks, the test-script family lists and the docs tables. A missed copy used
+# to surface as a configure-time error or a stale row. See
+# tests/check_family_sync.sh - pure text parsing, no toolchain needed.
+.PHONY: test-family-sync
+test-family-sync:
+	@sh tests/check_family_sync.sh
+
 # --- Do the public headers leak the port's register vocabulary? ---
 # The engine is library-internal (src/ow_port.h, reached only by src/onewire.c)
 # and written in the register aliases (T1, PA, RC, D13, ...), the OW_BITFIELDS()
@@ -2218,6 +2227,7 @@ help:
 	@echo "  test-ds2413     - run the DS2413 switch driver suite alone"
 	@echo "  test-chips      - Check the chips/<part>.mk part matrix (no toolchain needed)"
 	@echo "  test-mcu-dispatch - Check the Makefile and CMake MCU tables agree (no toolchain needed)"
+	@echo "  test-family-sync - Check every family table/list covers OW_KNOWN_TARGETS (no toolchain needed)"
 	@echo "  test-header-hygiene - Check the public headers do not leak the port register vocabulary (host gcc)"
 	@echo "  test-removed-macros - Check the removed 3.0.0 names are hard #errors naming their replacement (host gcc)"
 	@echo "  test-public-api - Check inc/ against the committed public-API snapshot and its canary"
