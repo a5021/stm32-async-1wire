@@ -136,19 +136,24 @@ gcc -std=c11 -Wall -Wextra -Werror -Wno-pointer-to-int-cast -Wno-int-to-pointer-
 # another same-directory quote-include (#include "ow_mcu.h") and the public
 # board facts through #include "ow_board.h" (-Iinc). So a missing -Iinc or a
 # mis-located engine header fails here instead of in a real project. Every
-# backend earns its compile (F0/F1/F3/F4/G0/G4/H5).
+# backend earns its compile.
 # The clock each backend compiles against mirrors the chips/<part>.mk default
 # (single source; test_sysclk_fallback.c guards the values). The family
 # headers no longer guess a default, so without this the sources below would
 # take the SystemCoreClock auto-path, which has no definition on the host.
-for target in F0 F1 F3 F4 G0 G4 H5; do
+for target in F0 F1 F3 F4 F7 G0 G4 L4 C5 H5 U5 H7; do
     case $target in
         F0) CLK=48 ;;
         F1 | F3) CLK=72 ;;
         F4) CLK=168 ;;
+        F7) CLK=216 ;;
         G0) CLK=64 ;;
         G4) CLK=170 ;;
+        L4) CLK=80 ;;
+        C5) CLK=144 ;;
         H5) CLK=64 ;;
+        U5) CLK=160 ;;
+        H7) CLK=240 ;;
     esac
     for src in src/onewire.c src/ds18b20.c src/ds2431.c src/ow_stats.c; do
         gcc -std=c11 -Wall -Wextra -Werror -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast \
@@ -159,4 +164,4 @@ for target in F0 F1 F3 F4 G0 G4 H5; do
     done
 done
 
-echo "  check_library_manifest: OK (manifest is self-consistent; its include set builds the consumer and the library sources for F0/F1/F3/F4/G0/G4/H5)"
+echo "  check_library_manifest: OK (manifest is self-consistent; its include set builds the consumer and the library sources for F0/F1/F3/F4/F7/G0/G4/L4/C5/H5/U5/H7)"
