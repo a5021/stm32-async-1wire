@@ -47,7 +47,8 @@ CMSIS_DEVICE_DIR = CMSIS/device
 # OW_MCU selects one exact STMicroelectronics device macro and is the primary
 # selector: f0 STM32F030x6, f1 STM32F103xB, f3 STM32F303xC, f4 STM32F407xx /
 # STM32F401xC / STM32F446xx, f7 STM32F767xx, g0 STM32G031xx, g4 STM32G474xx,
-# l4 STM32L476xx, h5 STM32H503xx, h7 STM32H743xx.
+# l4 STM32L476xx, c5 STM32C552xx, h5 STM32H503xx, u5 STM32U585xx,
+# h7 STM32H743xx.
 #   make OW_MCU=STM32F030x6
 #   make OW_MCU=STM32L476xx APP=1_basic SYSCLK_MHZ=16
 #   make OW_MCU=STM32H503xx APP=2_device_search SYSCLK_MHZ=250 HSE_MHZ=8
@@ -56,17 +57,21 @@ CMSIS_DEVICE_DIR = CMSIS/device
 #   make OW_MCU=STM32F767xx APP=6_statistics EXT="-DOW_F7_PLL_HSI -DOW_PARASITE_POWER=1"
 # OW_TARGET selects the MCU family and remains accepted for compatibility:
 # f0 (STM32F030x6), f1 (STM32F103xB, default),
-# f3 (STM32F303xC), f4 (STM32F407xx / STM32F401 family), g0 (STM32G031xx),
-# g4 (STM32G474CB, e.g. the WeAct G474 Long) or l4 (STM32L476RG, e.g. the
-# NUCLEO-L476RG).
+# f3 (STM32F303xC), f4 (STM32F407xx / STM32F401 family), f7 (STM32F767xx),
+# g0 (STM32G031xx), g4 (STM32G474CB, e.g. the WeAct G474 Long),
+# l4 (STM32L476RG, e.g. the NUCLEO-L476RG), c5 (STM32C552xx),
+# h5 (STM32H503xx), u5 (STM32U585xx) or h7 (STM32H743xx).
 #   make                -> F1 firmware
 #   make OW_TARGET=f0   -> F0 firmware
 #   make OW_TARGET=f3   -> F3 firmware (STM32F303VC, e.g. the F3-DISCOVERY)
 #   make OW_TARGET=g0   -> G0 firmware
 #   make OW_TARGET=f4   -> F4 firmware (default part f407xx)
+#   make OW_TARGET=f7   -> F7 firmware (default part f767zi)
 #   make OW_TARGET=g4   -> G4 firmware (default part g474cb)
 #   make OW_TARGET=l4   -> L4 firmware (default part l476rg)
+#   make OW_TARGET=c5   -> C5 firmware (default part c552ce)
 #   make OW_TARGET=h5   -> H5 firmware (default part h503cb)
+#   make OW_TARGET=u5   -> U5 firmware (default part u585ci)
 #   make OW_TARGET=h7   -> H7 firmware (default part h743vi)
 #
 # OW_CHIP selects the part *within* the family and remains accepted for
@@ -1645,7 +1650,7 @@ TEST_FAM_SUFFIX = $(if $(filter f0,$(OW_TARGET)),_f0,$(if $(filter f3,$(OW_TARGE
 # the two drivers share the onewire layer's statics and cannot link into one
 # binary. Runs as part of every `make test` on the active OW_TARGET, which is
 # what also exercises the family-sized command buffer (8-bit ow_pulse_t on
-# F0/F1/F3/G0/G4/H5, 16-bit on F4). All variables are defined here, above the
+# F0/F1/F3/G0/G4/L4/C5/H5/U5, 16-bit on F4/F7/H7). All variables are defined here, above the
 # variant sections, because GNU make expands rule prerequisites as the file is
 # read: test-lowpower/test reference these names from earlier recipes.
 DS2431_PARTS = src/ds2431_txn.c
@@ -2202,11 +2207,11 @@ help:
 	@echo "  clean           - Remove build artifacts and CMake install prefixes"
 	@echo "  lib             - Build only libstm32_async_1wire_<stamp>.a (driver sources, no examples)"
 	@echo "  test            - Build and run host tests (tests/, PC toolchain)"
-	@echo "  test-f0         - ... against the STM32F0 backend (also -f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
+	@echo "  test-f0         - ... against the STM32F0 backend (also -f1/-f3/-f4/-f7/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-all-families - ... against every host backend in OW_HOST_TEST_TARGETS, one run"
-	@echo "  test-lowpower   - ... with -DOW_LOW_POWER=1 (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
-	@echo "  test-ndebug     - ... with NDEBUG (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
-	@echo "  test-active     - ... with the active-drive write path (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
+	@echo "  test-lowpower   - ... with -DOW_LOW_POWER=1 (also -f0/-f1/-f3/-f4/-f7/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
+	@echo "  test-ndebug     - ... with NDEBUG (also -f0/-f1/-f3/-f4/-f7/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
+	@echo "  test-active     - ... with the active-drive write path (also -f0/-f1/-f3/-f4/-f7/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-dma-prio   - contract suite with -DOW_DMA_PRIO=3 (f0/f4/h5/u5/h7, one per encoding)"
 	@echo "  test-bus-drive  - check every STM32F1 OW_BUS_DRIVE MODE10 mapping"
 	@echo "  test-ds2431     - run the DS2431 EEPROM driver suite alone"
@@ -2219,7 +2224,7 @@ help:
 	@echo "  update-public-api - Rewrite tests/api/public-api.txt after a deliberate API change"
 	@echo "  test-viewer     - Run the 1-Wire visualizer selftest in headless Chromium (needs Playwright)"
 	@echo "  test-mutations  - Break the DMA port on purpose and check the host suite notices (slow; on demand)"
-	@echo "  test-clocks     - Check the per-family and per-part clock defaults (also -f0/-f1/-f3/-f4/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
+	@echo "  test-clocks     - Check the per-family and per-part clock defaults (also -f0/-f1/-f3/-f4/-f7/-g0/-g4/-l4/-c5/-h5/-u5/-h7)"
 	@echo "  test-manifest   - Check the PlatformIO manifests list every source/header"
 	@echo "  test-version    - Check the version is declared consistently everywhere"
 	@echo "  check           - Pre-push gate: formatting, ShellCheck, cppcheck, version, HIL parsers (no toolchain)"
@@ -2252,19 +2257,19 @@ help:
 	@echo "  OW_MCU=<mcu>                     - primary selector: one ST device macro selects"
 	@echo "                                    family and chip together (STM32F030x6, STM32F103xB,"
 	@echo "                                    STM32F303xC, STM32F407xx, STM32F401xC,"
-	@echo "                                    STM32F446xx, STM32G031xx, STM32G474xx,"
-	@echo "                                    STM32L476xx, STM32C552xx, STM32H503xx,"
-	@echo "                                    STM32U585xx, STM32H743xx)"
-	@echo "  OW_TARGET=f0|f1|f3|f4|g0|g4|l4|c5|h5|u5|h7 - MCU family (firmware build)"
+	@echo "                                    STM32F446xx, STM32F767xx, STM32G031xx,"
+	@echo "                                    STM32G474xx, STM32L476xx, STM32C552xx,"
+	@echo "                                    STM32H503xx, STM32U585xx, STM32H743xx)"
+	@echo "  OW_TARGET=f0|f1|f3|f4|f7|g0|g4|l4|c5|h5|u5|h7 - MCU family (firmware build)"
 	@echo "  OW_CHIP=<part>                   - part within the family: the name of a"
 	@echo "                                    chips/<part>.mk (f030x6, f103xb, f303xc, f407xx,"
-	@echo "                                    f401xc, f446xx, g031xx, g474cb, l476rg, c552ce,"
-	@echo "                                    h503cb, u585ci, h743vi); default per family"
+	@echo "                                    f401xc, f446xx, f767zi, g031xx, g474cb, l476rg,"
+	@echo "                                    c552ce, h503cb, u585ci, h743vi); default per family"
 	@echo "  SYSCLK_MHZ=N                     - system clock in MHz, overriding the part"
 	@echo "                                    default (f0 48, f1 72, f3 72, f4 168/84/180,"
-	@echo "                                    g0 64, g4 170, l4 80, c5 144, h5 64, u5 160,"
-	@echo "                                    h7 240; 8/16 raw RC)"
+	@echo "                                    f7 216, g0 64, g4 170, l4 80, c5 144, h5 64,"
+	@echo "                                    u5 160, h7 240; 8/16 raw RC)"
 	@echo "  TIM1_MHZ=N                       - timer kernel clock in MHz (defaults to SYSCLK_MHZ); H7 supports 480/240 core/TIM1 on Rev V"
-	@echo "  HSE_MHZ=N                        - crystal (HSE) in MHz, F3/F4/G4/C5/H5/U5/H7 only"
+	@echo "  HSE_MHZ=N                        - crystal (HSE) in MHz, F3/F4/F7/G4/C5/H5/U5/H7 only"
 
 # *** EOF ***
