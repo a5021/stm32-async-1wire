@@ -65,7 +65,7 @@ doubles to 2 × 90 = 180 MHz and the 1 µs-tick invariant
 The bus hardware is fixed by design, not configurable. Check these five
 facts before wiring or porting:
 
-- **Bus pin is PA10 (TIM1_CH3).** F0 AF2, F1 default map, F3 AF6, F4 AF1,
+- **Bus pin is PA10 (TIM1_CH3).** F0 AF2, F1 default map, F3 AF6, F4 AF1, F7 AF1,
   L4 AF1, C5 AF1, U5 AF1, G4 AF6, H5/H7 AF1; G0 uses the PA12 pad remapped to logical
   PA10 via
   `SYSCFG_CFGR1.PA12_RMP` (see Hardware Connections). There is no pin or
@@ -198,8 +198,8 @@ See `examples/1_basic/main.c` for a complete single-sensor setup and
 Both callbacks are optional; the driver ships empty weak implementations. The
 shared example layer `examples/app/app.c` supplies a strong `ds18b20_busy()`
 that drives the onboard LED (F0/G0: PA4, F1: PC13, F3: PE8, F4: PD12 — or PB2
-with `-DOW_F4_LED_PB2` on a WeAct F446RET6, G4: PA8 on a WeAct G474 Long,
-L4: PA5 on a NUCLEO-L476RG, C5: PE2 on a WeAct C5 Core Board, H5: PC13 on a
+with `-DOW_F4_LED_PB2` on a WeAct F446RET6, F7: PB0 on a NUCLEO-F767ZI,
+G4: PA8 on a WeAct G474 Long, L4: PA5 on a NUCLEO-L476RG, C5: PE2 on a WeAct C5 Core Board, H5: PC13 on a
 WeAct H503, U5: PC13 on the bench adapter, H7: PE3 on a WeAct H743).
 There is no shared
 `ds18b20_complete()`: each example implements its own, because the output
