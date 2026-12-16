@@ -1,7 +1,7 @@
 """Shared helpers for the hardware-in-the-loop harness in tests/hil/.
 
 Identifies which bench is attached (see BENCH_PROFILES: F030, F446, F103, H503,
-U585, L476 and H743), builds the chosen example for it, flashes
+U585, L476, H743 and F767), builds the chosen example for it, flashes
 it with the STM32CubeProgrammer CLI and reads the example's UART output. Nothing
 here is wired into CI: `make test-hil` is the only entry point, and it skips
 when no ST-Link or target is attached.

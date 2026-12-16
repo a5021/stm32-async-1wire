@@ -11,8 +11,8 @@
  *    proving no family header guesses a clock default anymore; the
  *    PlatformIO / CubeMX path must reach the port core's SystemCoreClock
  *    auto-path instead of a silent fallback.
- *  Selecting a family through the raw family macro (STM32F0/F1/F3/F4/G0/
- *  G4/L4/C5/H5/U5/H7 - for F4/G4/C5/H5/H7 also the concrete device spellings)
+ *  Selecting a family through the raw family macro (STM32F0/F1/F3/F4/F7/G0/
+ *  G4/L4/C5/H5/U5/H7 - for F4/F7/G4/C5/H5/H7 also the concrete device spellings)
  *  must still resolve the OW_FAMILY_* token in both modes. Built per
  *  OW_TARGET by the test-clocks Makefile target.
  * ============================================================ */

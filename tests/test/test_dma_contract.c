@@ -157,7 +157,7 @@ typedef struct {
 } dma_ledger_row_t;
 
 static const dma_ledger_row_t k_ledger[] = {
-    /* F0/F1/F3/F4: the request map is fixed in the silicon (TIM1_CH2
+    /* F0/F1/F3/F4/F7: the request map is fixed in the silicon (TIM1_CH2
      * reaches the feed channel, TIM1_CH4 the capture channel), so the port
      * programs nothing and there is nothing to assert. */
     {"f0", 0u, 0u, "fixed request map in the silicon"},

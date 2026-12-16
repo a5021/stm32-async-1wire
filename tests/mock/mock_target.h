@@ -2,8 +2,8 @@
 #define MOCK_TARGET_H
 /* Target dispatcher for the host-test mocks: pulls in the device stand-in
  * matching the backend under test (STM32F0 / STM32F1 / STM32F3 / STM32F4 /
- * STM32G0 / STM32G4 / STM32L4 / STM32C5 / STM32H5 / STM32U5 / STM32H7, passed as -D by
- * the host build). */
+ * STM32F7 / STM32G0 / STM32G4 / STM32L4 / STM32C5 / STM32H5 / STM32U5 / STM32H7,
+ * passed as -D by the host build). */
 #if defined(STM32F0)
 #include "stm32f0xx.h"
 #elif defined(STM32F3)
