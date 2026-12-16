@@ -302,12 +302,13 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
     busy guard and select-while-busy
 
 Separate opt-in builds extend the suite: `make test-active` (active-drive, 8
-tests + the 35-test DS2431 and 14-test DS2413 suites, every family),
+tests + the 35-test DS2431 suite, every family),
 `make test-lowpower` (full suite + low-power WFE path: 346 tests against
 F0/F1, 347 against F3/F4/L4/H7, 348 against G0 and F7, 349 against G4, 350
-against H5, C5 and U5, plus the same 35 DS2431 and 14 DS2413 tests) and
-`make test-ndebug` (342 / 343 / 344 / 345 / 346 + the same 35 + 14, where F7
-sits in the 344 group, asserts off).
+against H5, C5 and U5, plus the same 35 DS2431 tests) and
+`make test-ndebug` (342 / 343 / 344 / 345 / 346 + the same 35, where F7
+sits in the 344 group, asserts off). The 14-test DS2413 suite runs in
+`make test` and its per-family wrappers, not in these opt-in builds.
 
 ### Does the suite actually notice a broken DMA contract?
 
