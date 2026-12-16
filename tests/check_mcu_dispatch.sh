@@ -8,9 +8,12 @@
 # compared them, so a new part added to one side could silently take the
 # other side's core flags - a binary that links but runs on the wrong core.
 #
-# This script reads both tables and fails if they disagree for any known MCU,
-# and separately checks that every chips/<part>.mk names a device macro the
-# Makefile knows and the chip the Makefile maps that macro to. It is pure
+# This script reads both tables and fails if they disagree for any known MCU.
+# It separately checks that every chips/<part>.mk names a device macro the
+# Makefile knows and the chip the Makefile maps that macro to, and that the
+# default chip per family agrees between the Makefile's OW_TARGET chain and
+# CMakeLists.txt's _ow_default_chip chain (a family missing from the CMake
+# chain silently fell through to f1 before that check existed). It is pure
 # text parsing (no toolchain, no cmake), so it runs anywhere check_chips.sh
 # does.
 #
@@ -139,10 +142,82 @@ for part in $parts; do
     fi
 done
 
+# ---- default chip per family: Makefile vs CMakeLists.txt --------------------
+# The Makefile picks the default part in its OW_TARGET ifeq chain; CMakeLists.txt
+# repeats the same mapping in its own if/elseif chain before reading
+# chips/<part>.mk. Missing a family in the latter used to fall through to the
+# f103xb else branch and fail the part-family check only at configure time.
+targets=$(sed -n 's/^OW_KNOWN_TARGETS[ \t]*=[ \t]*//p' "$MK" | tr -d '\r')
+if [ -z "$targets" ]; then
+    echo "  no OW_KNOWN_TARGETS in $MK" >&2
+    fail=1
+fi
+
+mk_def=$(awk '
+    { sub(/\r$/, "") }
+    /^(else )?ifeq \(\$\(OW_TARGET\),[a-z0-9]+\)/ {
+        f=$0; sub(/.*OW_TARGET\),/,"",f); sub(/\).*/,"",f); cur=f; next
+    }
+    /^else$/ { cur="f1"; next }
+    /^OW_CHIP [?]=/ {
+        v=$0; sub(/^OW_CHIP [?]=[ \t]*/,"",v); gsub(/[ \t]/,"",v)
+        if (cur != "") print cur, v
+    }
+' "$MK")
+cm_def=$(awk '
+    { sub(/\r$/, "") }
+    /^(if|elseif)\(OW_TARGET STREQUAL "[a-z0-9]+"\)/ {
+        f=$0; sub(/.*STREQUAL "/,"",f); sub(/".*/,"",f); cur=f; next
+    }
+    /^else\(\)/ { cur="f1"; next }
+    /set\(_ow_default_chip [a-z0-9]+\)/ {
+        v=$0; sub(/.*set\(_ow_default_chip /,"",v); sub(/\).*/,"",v)
+        if (cur != "") print cur, v
+    }
+' CMakeLists.txt)
+
+for fam in $targets; do
+    mkchip=$(printf '%s\n' "$mk_def" | awk -v f="$fam" '$1 == f { print $2; exit }')
+    cmchip=$(printf '%s\n' "$cm_def" | awk -v f="$fam" '$1 == f { print $2; exit }')
+    if [ -z "$mkchip" ]; then
+        echo "  $fam: no default chip in $MK OW_TARGET chain"
+        fail=1
+    fi
+    if [ -z "$cmchip" ]; then
+        echo "  $fam: no _ow_default_chip branch in CMakeLists.txt"
+        fail=1
+    fi
+    if [ -n "$mkchip" ] && [ -n "$cmchip" ] && [ "$mkchip" != "$cmchip" ]; then
+        echo "  $fam: default chip Makefile=$mkchip != CMakeLists.txt=$cmchip"
+        fail=1
+    fi
+    chip=${cmchip:-$mkchip}
+    [ -n "$chip" ] || continue
+    if [ ! -f "chips/$chip.mk" ]; then
+        echo "  $fam: default chip $chip has no chips/$chip.mk"
+        fail=1
+        continue
+    fi
+    macro=$(sed -n 's/^CHIP_DEV_DEF[ \t]*=[ \t]*//p' "chips/$chip.mk" | sed 's/[ \t]*#.*$//' | sed 's/[ \t]*$//' | tr -d '\r')
+    macro=${macro#-D}
+    chipfam=$(sed -n "s/^OW_MCU_TARGET_${macro}[ \t]*=[ \t]*//p" "$MK" | sed 's/[ \t]*#.*$//' | sed 's/[ \t]*$//' | tr -d '\r')
+    if [ "$chipfam" != "$fam" ]; then
+        echo "  $fam: default chip $chip ($macro) belongs to family '$chipfam'"
+        fail=1
+    fi
+done
+
+for extra in $(printf '%s\n%s\n' "$mk_def" "$cm_def" | awk '{ print $1 }' | sort -u); do
+    case " $targets " in
+        *" $extra "*) ;;
+        *) echo "  default-chip table names '$extra', which is not in OW_KNOWN_TARGETS"; fail=1 ;;
+    esac
+done
+
 if [ "$fail" -ne 0 ]; then
     echo "test-mcu-dispatch: FAILED"
     exit 1
 fi
 
 count=$(echo $known | wc -w | tr -d ' ')
-echo "test-mcu-dispatch: OK ($count MCUs cross-checked)"
+echo "test-mcu-dispatch: OK ($count MCUs cross-checked; default chips agree)"
