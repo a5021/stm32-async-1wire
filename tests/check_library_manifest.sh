@@ -39,9 +39,10 @@ command -v gcc >/dev/null || fail "gcc is required to compile the consumer"
 # does not exist yet - the whole point of the repo-side checks is that they run
 # before anything has been built.
 INCS_FILE=$(mktemp)
-trap 'rm -f "$INCS_FILE"' EXIT
+SRCS_FILE=$(mktemp)
+trap 'rm -f "$INCS_FILE" "$SRCS_FILE"' EXIT
 
-$PYBIN - <<'PY' > "$INCS_FILE"
+SRCS_FILE="$SRCS_FILE" $PYBIN - <<'PY' > "$INCS_FILE"
 import json, sys, os
 m = json.load(open("library.json", encoding="utf-8"))
 b = m["build"]
@@ -83,10 +84,6 @@ srcdir = b["srcDir"]
 INTENTIONALLY_UNLISTED = {
     "ds18b20_measure.c", "ds18b20_resolution.c",
     "ds18b20_search.c", "ds18b20_txn.c",
-    # ds2413.c is a non-build placeholder: the header defines only the family
-    # code used by search examples; there is no driver behind it yet, so
-    # listing it in srcFilter would ship an empty TU to consumers.
-    "ds2413.c",
 }
 
 all_c = sorted(f for f in os.listdir(srcdir) if f.endswith(".c"))
@@ -111,10 +108,15 @@ if unlisted:
     sys.exit(1)
 
 print(" ".join("-I" + d for d in dirs))
+with open(os.environ["SRCS_FILE"], "w", encoding="utf-8") as f:
+    for name in sorted(listed):
+        f.write(os.path.join(srcdir, name) + "\n")
 PY
 
 INCS=$(cat "$INCS_FILE")
 [ -n "$INCS" ] || fail "could not derive an include set from library.json"
+SRCS=$(cat "$SRCS_FILE")
+[ -n "$SRCS" ] || fail "could not derive a source list from library.json"
 
 # The consumer must compile with the manifest's own include set and nothing
 # else. tests/mock supplies the device header (stm32f1xx.h via ow_mcu.h),
@@ -136,7 +138,8 @@ gcc -std=c11 -Wall -Wextra -Werror -Wno-pointer-to-int-cast -Wno-int-to-pointer-
 # another same-directory quote-include (#include "ow_mcu.h") and the public
 # board facts through #include "ow_board.h" (-Iinc). So a missing -Iinc or a
 # mis-located engine header fails here instead of in a real project. Every
-# backend earns its compile.
+# backend earns its compile, for every source library.json's srcFilter lists
+# (derived above, so a newly added source cannot drop out of the loop).
 # The clock each backend compiles against mirrors the chips/<part>.mk default
 # (single source; test_sysclk_fallback.c guards the values). The family
 # headers no longer guess a default, so without this the sources below would
@@ -155,7 +158,7 @@ for target in F0 F1 F3 F4 F7 G0 G4 L4 C5 H5 U5 H7; do
         U5) CLK=160 ;;
         H7) CLK=240 ;;
     esac
-    for src in src/onewire.c src/ds18b20.c src/ds2431.c src/ow_stats.c; do
+    for src in $SRCS; do
         gcc -std=c11 -Wall -Wextra -Werror -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast \
             "-DSTM32$target" -DOW_SYSCLK_MHZ="$CLK" -DHOST_BUILD -DDS18B20_TEST_HARNESS \
             $INCS -Itests/mock \
