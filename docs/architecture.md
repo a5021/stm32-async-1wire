@@ -36,7 +36,7 @@ protocol on embedded systems:
 **Cost.** This driver consumes dedicated hardware resources — TIM1 and two DMA
 channels (the capture drain from CCR4 and the marker feed into CCR3: DMA1
 channels 3/4 on F0/F1/F3/G0/G4/L4 (via DMAMUX on G0/G4, via DMA1_CSELR on L4),
-DMA2 streams 2/4 on F4, GPDMA1 channels 2/3 on H5, LPDMA1 channels 2/3 on C5,
+DMA2 streams 2/4 on F4/F7, GPDMA1 channels 2/3 on H5, LPDMA1 channels 2/3 on C5,
 GPDMA1 channels 2/3 on U5, and DMA1 streams 2/3 through DMAMUX1 on H7) — that
 cannot be used for other purposes. The 1-Wire data line itself occupies one GPIO (PA10), but any approach
 needs a GPIO pin for the bus, so that is not an extra cost. Bit-banging
@@ -65,14 +65,14 @@ The 1-Wire layer uses a hybrid of several hardware features:
      commands or bits. The feed request comes from the CH2 slot-end marker
      compare and rides DMA1 channel 3 on F0/F1/F3/G0/G4/L4 (DMAMUX request 21
      on G0, 43 on G4, DMA1_CSELR selection 7 on L4), DMA2 stream 2 at
-     `CHSEL=6` on F4, GPDMA1 channel 2 at `REQSEL=59` on H5, LPDMA1 channel 2
+     `CHSEL=6` on F4/F7, GPDMA1 channel 2 at `REQSEL=59` on H5, LPDMA1 channel 2
      at `REQSEL=25` on C5, GPDMA1 channel 2 at `REQSEL=43` on U5, or DMA1
      stream 2 through DMAMUX1 request 12 on H7.
    - Capture: Automatically stores values from the TIM1->CCR4 capture register
      into memory to record pulse timings during read operations or presence
      detection; the capture drain rides DMA1 channel 4 on F0/F1/F3/G0/G4/L4
      (DMAMUX request 23 on G0, 45 on G4, DMA1_CSELR selection 7 on L4), DMA2
-     stream 4 on F4, GPDMA1 channel 3 at `REQSEL=61` on H5, LPDMA1 channel 3
+     stream 4 on F4/F7, GPDMA1 channel 3 at `REQSEL=61` on H5, LPDMA1 channel 3
      at `REQSEL=27` on C5, GPDMA1 channel 3 at `REQSEL=45` on U5, or DMA1
      stream 3 through DMAMUX1 request 14 on H7.
 3. Update Event as Completion Signal: The core polling mechanism checks the Timer Update Flag (TIM1->SR UIF). This flag is set when the timer completes its one-pulse countdown, signaling that the autonomous hardware operation (e.g., sending a reset pulse, waiting 750 ms) is finished.
@@ -145,10 +145,10 @@ do not "fix" them without re-reading the reasoning:
   selection into the build system would break the CubeIDE path. The token is
   public because the application layer (`app.c`) needs it too; what it selects
   — the register-level per-family facts — stays private in `src/ow_mcu.h`.
-- **`ow_pulse_t` is family-sized.** F4 and H7 feed CCR3 in DMA direct mode
+- **`ow_pulse_t` is family-sized.** F4, F7 and H7 feed CCR3 in DMA direct mode
   (halfword, `uint16_t`); the other families use `uint8_t`. An
   always-`uint16_t` type would double the pulse buffers on 4 KB-RAM parts;
-  casts would hide the F4/H7 halfword requirement the backends document. It is
+  casts would hide the F4/F7/H7 halfword requirement the backends document. It is
   declared next to the family token, in `inc/ow_board.h`.
 - **The public/private header split is acyclic.** From the project headers,
   `onewire.h` includes only `ow_config.h`, `ow_version.h` and `ow_board.h`;
@@ -238,6 +238,7 @@ output/capture pin on the selected timer.  On STM32F1 this is PA10
 (default AFIO map); on STM32F0, PA10 (AF2); on STM32F3, PA10 (AF6); on
 STM32G0, the PA12 pad remapped to logical PA10 via `SYSCFG_CFGR1.PA12_RMP`;
 on STM32G4, PA10 (AF6); on STM32L4, PA10 (AF1); on STM32F4, PA10 (AF1); on
+STM32F7, PA10 (AF1); on
 STM32C5, PA10 (AF1); on STM32U5, PA10 (AF1); and on STM32H5 and STM32H7, PA10 (AF1).
 
 #### 3. DMA
@@ -254,7 +255,7 @@ channel 4 = CC4, confirmed empirically.  G0 uses a DMAMUX: TIM1_CC2 = request
 21, TIM1_CH4 = request 23; G4 the same way: TIM1_CC2 = request 43, TIM1_CH4 =
 request 45.  L4 keeps the classic DMA1 channels but selects the request in
 `DMA1_CSELR`: selection 7 is TIM1_CH2 on channel 3 and TIM1_CH4 on channel 4
-(the selector is per-channel).  F4 uses DMA2 with the per-stream `CHSEL` field
+(the selector is per-channel).  F4 and F7 use DMA2 with the per-stream `CHSEL` field
 set to 6 (`TIM1_CH2`/`TIM1_CH4`): stream 2 = feed, stream 4 = capture.  H5 uses
 GPDMA1 with `REQSEL` 59 (feed) and 61 (capture); C5 uses LPDMA1 the same way,
 with `REQSEL` 25 (feed) and 27 (capture); U5 uses GPDMA1 with `REQSEL` 43
@@ -276,7 +277,8 @@ are identical across all families.
   the APB prescaler, so it stays at its reset /1; F3 puts APB2 at /1 while
   taking APB1 down to /2 for the 36 MHz limit; F4 runs PPRE2=/2 at 168, 84
   and 180 MHz and *relies* on the doubling (84→168, 42→84, 90→180), with
-  PPRE2=/1 only on the raw-HSI and raw-HSE paths; G4 and L4 leave every
+  PPRE2=/1 only on the raw-HSI and raw-HSE paths; F7 runs PPRE2=/2 at 216 MHz
+  (108→216), with PPRE2=/1 on the raw-HSI path; G4 and L4 leave every
   prescaler at /1 at both of their clocks; H5 leaves every prescaler at /1 at
   64, 8 and 250 MHz; C5 leaves every prescaler at /1 at 144, 48 and 8 MHz
   (HSE → PSI, HSIDIV3 and raw HSE); U5 leaves every prescaler at /1 at 160 and
@@ -303,6 +305,7 @@ are identical across all families.
   | STM32G4 | TIM1 | PA10 (AF6) | DMAMUX: CC2=#43, CH4=#45 | APB2=/1, no x2 doubling; 8-bit feed tables |
   | STM32L4 | TIM1 | PA10 (AF1) | DMA1_CSELR: ch3 sel 7 = TIM1_CH2 (feeds CCR3), ch4 sel 7 = TIM1_CH4 | HSI16-only (no HSE on NUCLEO-L476RG); 80 MHz HSI16+PLL or 16 MHz raw HSI16; 8-bit feed tables |
   | STM32F4 | TIM1 | PA10 (AF1) | DMA2, CHSEL=6: CC2→stream2 (feeds CCR3), CH4→stream4 | Feed runs 16-bit in direct mode; see `port/stm32f4/HARDWARE-NOTES.md` |
+  | STM32F7 | TIM1 | PA10 (AF1) | DMA2, CHSEL=6: CC2→stream2 (feeds CCR3), CH4→stream4 | Feed runs 16-bit in direct mode; 216 MHz HSE8 (ST-LINK MCO, bypass) + over-drive, or HSI16+PLL; console USART3 PD8 on the ST-LINK VCP |
   | STM32H5 | TIM1 | PA10 (AF1) | GPDMA1, REQSEL: CH2=#59 (feeds CCR3), CH4=#61 | No DMAMUX; 8-bit feed tables; CBR1.BNDT is a byte count (x2 per halfword capture); bench-validated (64 MHz HSI, 8 MHz HSE, 250 MHz HSE+PLL1) |
   | STM32C5 | TIM1 | PA10 (AF1) | LPDMA1, REQSEL: CH2=#25 (feeds CCR3), CH4=#27 | No DMAMUX; 8-bit feed tables; 144 MHz HSE->PSI, 48 MHz HSIDIV3 or 8 MHz raw HSE |
   | STM32U5 | TIM1 | PA10 (AF1) | GPDMA1, REQSEL: CH2=#43 (feeds CCR3), CH4=#45 | No DMAMUX; 8-bit feed tables; secure build (`-mcmse`); 160 MHz HSE25+PLL1 (VOS1+EPOD, 4 WS) or 16 MHz HSI16 |
@@ -449,7 +452,7 @@ The driver is safe to call from an RTOS task, but it is **not re-entrant and
 not thread-safe by itself**. All driver state is global and shared: the DS18B20
 state machine, the DS2431 transaction context, the DS2413 PIO state, the 1-Wire
 search context (`search_ctx`, in `onewire.c`), and the TIM1/DMA peripherals
-(DMA1 on F0/F1/F3/G0/G4/L4, DMA2 on F4, GPDMA1 on H5/U5, LPDMA1 on C5,
+(DMA1 on F0/F1/F3/G0/G4/L4, DMA2 on F4/F7, GPDMA1 on H5/U5, LPDMA1 on C5,
 DMA1 through DMAMUX1 on H7). There is no internal lock. The ownership guards
 (`txn_can_start`, the `ds18b20_search_*` checks) cover every bundled driver but
 only prevent *logical*
@@ -489,7 +492,7 @@ Rules for correct RTOS use:
     - **The DMA pair** — DMA1 channels 3 (feeds CCR3) and 4 (drains CCR4) on
       F0/F1/F3, the same two channels via DMAMUX requests 21 (TIM1_CC2) and 23
       (TIM1_CH4) on G0, requests 43 and 45 on G4, DMA1_CSELR selection 7 on both
-      channels on L4, **DMA2 streams 2 and 4 at `CHSEL=6`** on F4, GPDMA1
+      channels on L4, **DMA2 streams 2 and 4 at `CHSEL=6`** on F4/F7, GPDMA1
       channels 2 and 3 at `REQSEL=59/61` on H5 and `REQSEL=43/45` on U5,
        LPDMA1 channels 2 and 3 at `REQSEL=25/27` on C5, and DMA1 streams 2 and 3
        through DMAMUX1 requests 12 (TIM1_CC2) and 14 (TIM1_CH4) on H7.
