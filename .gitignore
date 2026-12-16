@@ -105,3 +105,7 @@ bench_logs/
 # Python bytecode from the HIL harness
 __pycache__/
 *.pyc
+
+# Local tooling state (codegraph index, project memory)
+.codegraph/
+.projectmem/
