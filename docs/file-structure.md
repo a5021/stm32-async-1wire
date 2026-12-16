@@ -168,7 +168,7 @@
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── CMSIS/                  # Makefile's downloaded dependencies (gitignored)
 │   ├── core/               # ARM CMSIS 5 core headers
-│   └── device/             # STM32 headers/startup (F0/F1/F3/F4/G0/G4/L4/C5/H5/U5/H7); SVDs where available (none for H503/H743)
+│   └── device/             # STM32 headers/startup (F0/F1/F3/F4/F7/G0/G4/L4/C5/H5/U5/H7); SVDs where available (none for H503/H743)
 ├── _deps/                  # CMake FetchContent clones of the same CMSIS sources (gitignored)
 ├── .vscode/                # VSCode workspace configuration
 │   ├── tasks.json          # Build tasks (Ctrl+Shift+B)
