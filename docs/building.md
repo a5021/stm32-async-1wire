@@ -790,6 +790,8 @@ lib_deps = symlink:///path/to/stm32-async-1wire
 
 A ready-made consumer lives in `tests/integration/platformio/` — copy that directory as a starting point. CI does not run PlatformIO itself; it checks `library.json` consistency and that the consumer compiles with the manifest's own include set via `make test-manifest`.
 
+A real PlatformIO build was last run manually on 2026-12-16 (PlatformIO Core 6.2.0, `ststm32` 20.1.0, `framework-stm32cubef1` 1.8.7, `toolchain-gccarmnoneeabi` 1.70201.0, commit `21fc1fea`): `pio run -d tests/integration/platformio` built and linked all six library sources listed in `library.json`, and a temporary consumer that also included `ds2431.h`, `ds2413.h`, `ow_stats.h` and `ow_version.h` built cleanly. The fixture's `platform = ststm32` is intentionally unpinned; record the versions of any later run here.
+
 #### Common gotchas
 
 - **H5 reset clock.** On STM32H5 the HSI runs at 64 MHz but reset divides it to 32 MHz (`RCC_CR.HSIDIV = /2`). Before relying on 64 MHz, clear `HSIDIV` and set `FLASH_ACR = PRFTEN | LATENCY_3WS`, then call `SystemCoreClockUpdate()`. Skip it and the console runs at half rate and every 1-Wire slot is 2× out of spec.
