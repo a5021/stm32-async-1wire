@@ -65,7 +65,7 @@
 
 ### CMSIS Dependencies
 
-ARM CMSIS core headers and STM32 device files (F0/F1/F3/F4/G0/G4/L4/C5/H5/U5/H7) are not stored in the
+ARM CMSIS core headers and STM32 device files (F0/F1/F3/F4/F7/G0/G4/L4/C5/H5/U5/H7) are not stored in the
 repository. They are downloaded automatically at build time to
 `CMSIS/core/` and `CMSIS/device/`:
 
@@ -135,7 +135,7 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make test-h7` | Build and run host tests against the STM32H7 backend mock |
 | `make test COVERAGE=1` | Host tests with gcov instrumentation (`.gcno`/`.gcda` land in the tree root; turning them into a report is a CI step — `lcov --capture` + `genhtml` — not a Makefile target) |
 | `make test-active` | Build and run host tests for the active-drive write path (`-DOW_DRIVE_ACTIVE=1`) |
-| `make test-active-<family>` | Same as above for one backend: `<family>` is `f0`, `f1`, `f3`, `f4`, `g0`, `g4`, `l4`, `c5`, `h5`, `u5` or `h7` |
+| `make test-active-<family>` | Same as above for one backend: `<family>` is `f0`, `f1`, `f3`, `f4`, `f7`, `g0`, `g4`, `l4`, `c5`, `h5`, `u5` or `h7` |
 | `make test-lowpower` | Same suite rebuilt with `-DOW_LOW_POWER=1` (WFE path, F1) |
 | `make test-lowpower-<family>` | Same as above for one backend (same family list as `test-active-<family>`) |
 | `make test-ndebug` | Same suite with `-DNDEBUG -DOW_TEST_PARAM_GUARD`: asserts compiled out, so the rejected-size returns (0) are observable; adds `test_param_guard`. Firmware reject paths (`ONEWIRE_PARAM_CHECK`) return 0 — the trap lives only under the test harness, keeping `fprintf` out of firmware images |
@@ -1042,8 +1042,8 @@ tasks are available via **Ctrl+Shift+P** → "Tasks: Run Task":
 
 The SVD file for the selected family is downloaded by `make download-deps`
 and loaded automatically for peripheral register views in the debug
-sidebar where an SVD is available (F0/F1/F3/F4/G0/G4/L4/C5; there is no upstream
-SVD for H503 or H743 yet). Standalone SEGGER Ozone users can open `port/<mcu>/project.jdebug`
+sidebar where an SVD is available (F0/F1/F3/F4/F7/G0/G4/L4/C5/U5; there is no
+upstream SVD for H503 or H743 yet). Standalone SEGGER Ozone users can open `port/<mcu>/project.jdebug`
 from any backend directory; the project resolves its SVD and ELF paths
 relative to its own location. The F3 directory holds
 `project-f303vc.jdebug` for the F303VC; the F4 directory holds one project per
