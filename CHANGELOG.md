@@ -8,6 +8,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- **DS2431 start functions share one return contract.** `ds2431_read_memory()`,
+  `ds2431_read_scratchpad()` and `ds2431_copy_scratchpad()` now return `uint8_t`
+  (`1` accepted, `0` rejected), matching `ds2431_write_scratchpad()`. Callers
+  that ignore the result keep compiling.
+- **DS2431 parasite mode is latched per operation.** Changing
+  `ds2431_set_parasite()` while an operation is running applies to the next
+  operation, not the one in flight.
+- **CI coverage now includes F7, C5 and U5**, matching the 12-family host test
+  matrix.
+### Fixed
+- **Rejected DS2431 starts no longer corrupt a running operation.** A busy or
+  search-rejected start leaves the driver context untouched; previously the
+  request parameters could overwrite the active operation and a rejected
+  `ds2431_read_scratchpad()` still set the echo flag.
+- **Documentation corrected for low-power and bus ownership.** The NVIC/WFE
+  wording now matches the implementation, and the shared `onewire_*` primitives
+  are documented as application-serialised, non-reentrant and not ISR-safe.
 
 ## [3.3.0] - 2026-12-13
 ### Added

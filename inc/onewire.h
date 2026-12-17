@@ -149,6 +149,9 @@ uint8_t onewire_clock_ok(uint32_t sysclk_mhz);
  * @brief Each primitive schedules exactly one hardware-timed operation on
  *        TIM1/DMA and returns immediately. Poll onewire_bus_done() to learn
  *        when the operation finished, then decode the result.
+ * @note These primitives do not check for an in-flight driver operation or
+ *       search; the application owns bus serialisation and must call them only
+ *       while the bus is idle. The API is non-reentrant and not ISR-safe.
  * @{
  */
 

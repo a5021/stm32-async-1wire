@@ -81,7 +81,7 @@ The 1-Wire layer uses a hybrid of several hardware features:
 ### Non-Blocking, Interrupt-Free Design Principles
 
 1. No Software Delays: No `delay_us()` or similar functions.
-2. No Interrupts: Does not configure or use the NVIC. Fully deterministic.
+2. No Interrupts: No ISR is installed or used. In low-power builds, the NVIC pending state is used only as the `WFE` wake-up event source. Fully deterministic.
 3. Hardware Completion Events: The state machine advances only when the hardware timer signals that its current automated task is complete.
 4. Minimal CPU During Operations: The CPU is only actively involved to set up a hardware operation and to process the result once it completes.
 
@@ -121,6 +121,13 @@ buffers, keeps the line released to idle HIGH after every transaction, and
 is fully covered by the host test suite. See the
 [API Reference](api-reference.md#1-wire-layer-shared) for the complete
 `onewire_*` surface.
+
+The low-level `onewire_*` operations drive the shared TIM1/DMA engine directly
+and do not check whether a driver operation or search is in flight. The
+application owns that serialisation: call them only when the bus is idle, and
+never from an ISR. The bundled DS18B20, DS2431 and DS2413 drivers guard their
+own start functions, but they do not protect the shared engine from direct
+low-level calls; the whole API is non-reentrant and not thread-safe.
 
 ### Layer Contracts
 

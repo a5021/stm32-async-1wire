@@ -61,7 +61,9 @@ previous operation (e.g., sending a command, waiting for conversion). The
 function then clears the flag and advances the internal state machine to the next
 step. The driver's state is persistent, so this function can be called at any
 rate without risk of getting stuck. At IDLE it does nothing until
-`ds18b20_start_measure()` requests a cycle.
+`ds18b20_start_measure()` requests a cycle. In an `OW_LOW_POWER=1` build,
+`ds18b20_poll()` may idle the core in `WFE()` until a long hardware stage
+finishes, so call it from main/task context, not from an ISR.
 
 ### 1-Wire Layer (shared)
 
@@ -113,6 +115,11 @@ silent no-op, so an invalid size can never turn into an undiscovered
 `DS18B20_TEST_HARNESS` or `OW_TEST_PARAM_GUARD` (and is disabled by `NDEBUG`);
 it is not a debug-build feature. `onewire_write_bit()` has no size argument and
 always returns 1.
+
+These primitives drive the shared TIM1/DMA engine directly and do not guard
+against a driver operation or search already in flight. Call them only when the
+bus is idle; the application owns that serialisation. The 1-Wire API is not
+re-entrant and not ISR-safe.
 
 `onewire_present()` takes the capture buffer **and** the number of edges that
 reset actually captured, which `onewire_reset_captured()` reads from the capture
@@ -663,22 +670,31 @@ uint8_t ds2431_last_command_ok(void);
 - `ds2431_select()` — Match ROM to one device (8-byte ROM); accepted only while
   the driver is idle.
 - `ds2431_set_parasite(1)` — strong pull-up hold-off for Copy Scratchpad under
-  parasite power; `ds2431_parasite_mode()` reads it back.
+  parasite power; `ds2431_parasite_mode()` reads it back. The mode is latched
+  when an operation starts, so a change made while an operation is running
+  applies to the next operation.
 - `ds2431_last_command_ok()` — 1 when the last command completed cleanly: the
   Read Scratchpad TA/ES echo matched, the device did not flag the scratchpad
   invalid (PF), the written data read back unchanged, and a Copy Scratchpad
   returned the device's 0xAA completion pattern.
 
 ```c
-void    ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
+uint8_t ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
 uint8_t ds2431_read_memory_poll(void);
 uint8_t ds2431_write_scratchpad(uint16_t addr, const uint8_t* data, uint8_t len);
 uint8_t ds2431_write_scratchpad_poll(void);
-void    ds2431_read_scratchpad(uint8_t* buf);
+uint8_t ds2431_read_scratchpad(uint8_t* buf);
 uint8_t ds2431_read_scratchpad_poll(void);
-void    ds2431_copy_scratchpad(void);
+uint8_t ds2431_copy_scratchpad(void);
 uint8_t ds2431_copy_scratchpad_poll(void);
 ```
+
+Every start function returns 1 when the request was accepted and 0 when it was
+rejected (invalid arguments, no pending Write Scratchpad for Copy, an operation
+already in flight, or a search owning the timer). A rejected start leaves the
+running operation and the driver context untouched. The API is not re-entrant
+or thread-safe: serialise calls from one execution context or with an
+application lock.
 
 Each operation is a non-blocking state machine: start it, then poll `*_poll()`
 from the main loop until it returns 1. Read Memory (0xF0) reads 1-8 bytes;
