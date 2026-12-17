@@ -329,7 +329,7 @@ Takes the same byte value (0x55) as the 1-Wire Match ROM ROM-level command; the 
 </div><div class="memdoc">
 
 <p>Maximum length of the Read Scratchpad reply frame in bytes. </p>
-<dl class="section note"><dt>Note</dt><dd>3-byte header (TA1, TA2, ES) + up to 8 scratchpad bytes. The device returns (E[2:0] - T[2:0] + 1) data bytes, so the reply is only DS2431_SCRATCH_FRAME long for a full 8-byte window; <a class="el" href="group__DS2431__Exported__Functions.html#gaf8b5929a4ff272d33661dc7ab1efc0c0" title="Read the scratchpad frame (non-blocking).">ds2431_read_scratchpad()</a> zero-fills the unused tail and the caller reads the real length from the E/S byte. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>3-byte header (TA1, TA2, ES) + up to 8 scratchpad bytes. The device returns (E[2:0] - T[2:0] + 1) data bytes, so the reply is only DS2431_SCRATCH_FRAME long for a full 8-byte window; <a class="el" href="group__DS2431__Exported__Functions.html#gaa855dd96b80782c1c0bc4fcb769d7a69" title="Read the scratchpad frame (non-blocking).">ds2431_read_scratchpad()</a> zero-fills the unused tail and the caller reads the real length from the E/S byte. </dd></dl>
 
 </div>
 </div>

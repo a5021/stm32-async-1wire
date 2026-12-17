@@ -105,33 +105,33 @@ Functions</h2></td></tr>
 <tr class="memdesc:ga12c778b7f2726dd9579546775bc1472d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current parasite-power configuration of the driver.  <br /></td></tr>
 <tr class="memitem:gab89799ec5dcc6e9275437b2058b6712f" id="r_gab89799ec5dcc6e9275437b2058b6712f"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gab89799ec5dcc6e9275437b2058b6712f">ds2431_last_command_ok</a> (void)</td></tr>
 <tr class="memdesc:gab89799ec5dcc6e9275437b2058b6712f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Result of the last completed DS2431 operation.  <br /></td></tr>
-<tr class="memitem:gaa0d74d2523de7b4182a0d12795eb2555" id="r_gaa0d74d2523de7b4182a0d12795eb2555"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaa0d74d2523de7b4182a0d12795eb2555">ds2431_read_memory</a> (uint8_t *dst, uint16_t addr, uint8_t len)</td></tr>
-<tr class="memdesc:gaa0d74d2523de7b4182a0d12795eb2555"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read up to DS2431_READ_PASS bytes of EEPROM (non-blocking).  <br /></td></tr>
+<tr class="memitem:ga5f4c7f49655b8c44fbb5f52135efe89b" id="r_ga5f4c7f49655b8c44fbb5f52135efe89b"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga5f4c7f49655b8c44fbb5f52135efe89b">ds2431_read_memory</a> (uint8_t *dst, uint16_t addr, uint8_t len)</td></tr>
+<tr class="memdesc:ga5f4c7f49655b8c44fbb5f52135efe89b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read up to DS2431_READ_PASS bytes of EEPROM (non-blocking).  <br /></td></tr>
 <tr class="memitem:ga3ccedb33b5fb521b1f707afa501e5c16" id="r_ga3ccedb33b5fb521b1f707afa501e5c16"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga3ccedb33b5fb521b1f707afa501e5c16">ds2431_read_memory_poll</a> (void)</td></tr>
 <tr class="memdesc:ga3ccedb33b5fb521b1f707afa501e5c16"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advance the non-blocking Read Memory operation.  <br /></td></tr>
 <tr class="memitem:ga0eef0a635e90f35dc6b594c685a74d21" id="r_ga0eef0a635e90f35dc6b594c685a74d21"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga0eef0a635e90f35dc6b594c685a74d21">ds2431_write_scratchpad</a> (uint16_t addr, const uint8_t *data, uint8_t len)</td></tr>
 <tr class="memdesc:ga0eef0a635e90f35dc6b594c685a74d21"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write up to 8 bytes into the scratchpad (non-blocking).  <br /></td></tr>
 <tr class="memitem:gab6176e021c0980a2d71775b093be43d2" id="r_gab6176e021c0980a2d71775b093be43d2"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gab6176e021c0980a2d71775b093be43d2">ds2431_write_scratchpad_poll</a> (void)</td></tr>
 <tr class="memdesc:gab6176e021c0980a2d71775b093be43d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advance the non-blocking Write Scratchpad operation.  <br /></td></tr>
-<tr class="memitem:gaf8b5929a4ff272d33661dc7ab1efc0c0" id="r_gaf8b5929a4ff272d33661dc7ab1efc0c0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaf8b5929a4ff272d33661dc7ab1efc0c0">ds2431_read_scratchpad</a> (uint8_t *buf)</td></tr>
-<tr class="memdesc:gaf8b5929a4ff272d33661dc7ab1efc0c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the scratchpad frame (non-blocking).  <br /></td></tr>
+<tr class="memitem:gaa855dd96b80782c1c0bc4fcb769d7a69" id="r_gaa855dd96b80782c1c0bc4fcb769d7a69"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaa855dd96b80782c1c0bc4fcb769d7a69">ds2431_read_scratchpad</a> (uint8_t *buf)</td></tr>
+<tr class="memdesc:gaa855dd96b80782c1c0bc4fcb769d7a69"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the scratchpad frame (non-blocking).  <br /></td></tr>
 <tr class="memitem:ga58a6c9a55ba2e0cc569ae2be4862002d" id="r_ga58a6c9a55ba2e0cc569ae2be4862002d"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga58a6c9a55ba2e0cc569ae2be4862002d">ds2431_read_scratchpad_poll</a> (void)</td></tr>
 <tr class="memdesc:ga58a6c9a55ba2e0cc569ae2be4862002d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advance the non-blocking scratchpad frame read.  <br /></td></tr>
-<tr class="memitem:gae73ff95454781800729a849dcf9ef79c" id="r_gae73ff95454781800729a849dcf9ef79c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gae73ff95454781800729a849dcf9ef79c">ds2431_copy_scratchpad</a> (void)</td></tr>
-<tr class="memdesc:gae73ff95454781800729a849dcf9ef79c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the scratchpad into the EEPROM (non-blocking).  <br /></td></tr>
+<tr class="memitem:ga2293ca63f81067ab98334b348f9d10b4" id="r_ga2293ca63f81067ab98334b348f9d10b4"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga2293ca63f81067ab98334b348f9d10b4">ds2431_copy_scratchpad</a> (void)</td></tr>
+<tr class="memdesc:ga2293ca63f81067ab98334b348f9d10b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the scratchpad into the EEPROM (non-blocking).  <br /></td></tr>
 <tr class="memitem:ga405160ac4f5afec87bd401089a0061ef" id="r_ga405160ac4f5afec87bd401089a0061ef"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga405160ac4f5afec87bd401089a0061ef">ds2431_copy_scratchpad_poll</a> (void)</td></tr>
 <tr class="memdesc:ga405160ac4f5afec87bd401089a0061ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advance the non-blocking Copy Scratchpad operation.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
-<a id="gae73ff95454781800729a849dcf9ef79c" name="gae73ff95454781800729a849dcf9ef79c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gae73ff95454781800729a849dcf9ef79c">&#9670;&#160;</a></span>ds2431_copy_scratchpad()</h2>
+<a id="ga2293ca63f81067ab98334b348f9d10b4" name="ga2293ca63f81067ab98334b348f9d10b4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga2293ca63f81067ab98334b348f9d10b4">&#9670;&#160;</a></span>ds2431_copy_scratchpad()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void ds2431_copy_scratchpad </td>
+          <td class="memname">uint8_t ds2431_copy_scratchpad </td>
           <td>(</td>
           <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -141,6 +141,7 @@ Functions</h2></td></tr>
 
 <p>Copy the scratchpad into the EEPROM (non-blocking). </p>
 <dl class="section note"><dt>Note</dt><dd>Programs the EEPROM block selected by the last Write Scratchpad (target address + ES). The driver waits the t_PROG hold-off (11ms), holds the strong pull-up for the whole window in parasite mode, then reads the device's completion pattern and sets the success flag only for 0xAA (logic 1 = the device refused the copy: PF set, invalid address or copy-protected page). Ignored unless a Write Scratchpad completed since the last reset/select. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if the Copy Scratchpad was scheduled, 0 if the request was rejected (no pending Write Scratchpad, or an operation is already in flight / a search is running) </dd></dl>
 
 </div>
 </div>
@@ -226,14 +227,14 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="gaa0d74d2523de7b4182a0d12795eb2555" name="gaa0d74d2523de7b4182a0d12795eb2555"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaa0d74d2523de7b4182a0d12795eb2555">&#9670;&#160;</a></span>ds2431_read_memory()</h2>
+<a id="ga5f4c7f49655b8c44fbb5f52135efe89b" name="ga5f4c7f49655b8c44fbb5f52135efe89b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5f4c7f49655b8c44fbb5f52135efe89b">&#9670;&#160;</a></span>ds2431_read_memory()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void ds2431_read_memory </td>
+          <td class="memname">uint8_t ds2431_read_memory </td>
           <td>(</td>
           <td class="paramtype">uint8_t *</td>          <td class="paramname"><span class="paramname"><em>dst</em></span>, </td>
         </tr>
@@ -259,7 +260,8 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Issues a Read Memory (0xF0) command from addr. Result validity: check <a class="el" href="#gab89799ec5dcc6e9275437b2058b6712f" title="Result of the last completed DS2431 operation.">ds2431_last_command_ok()</a> after the poll reports 1. Out-of-range requests are ignored. Large regions are read in repeated passes. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if the Read Memory was scheduled, 0 if the request was rejected (NULL dst, len out of range, addr + len beyond the EEPROM, or an operation is already in flight / a search is running) </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Issues a Read Memory (0xF0) command from addr. Result validity: check <a class="el" href="#gab89799ec5dcc6e9275437b2058b6712f" title="Result of the last completed DS2431 operation.">ds2431_last_command_ok()</a> after the poll reports 1. A rejected request leaves the driver context untouched. Large regions are read in repeated passes. </dd></dl>
 
 </div>
 </div>
@@ -283,14 +285,14 @@ Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="gaf8b5929a4ff272d33661dc7ab1efc0c0" name="gaf8b5929a4ff272d33661dc7ab1efc0c0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaf8b5929a4ff272d33661dc7ab1efc0c0">&#9670;&#160;</a></span>ds2431_read_scratchpad()</h2>
+<a id="gaa855dd96b80782c1c0bc4fcb769d7a69" name="gaa855dd96b80782c1c0bc4fcb769d7a69"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaa855dd96b80782c1c0bc4fcb769d7a69">&#9670;&#160;</a></span>ds2431_read_scratchpad()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void ds2431_read_scratchpad </td>
+          <td class="memname">uint8_t ds2431_read_scratchpad </td>
           <td>(</td>
           <td class="paramtype">uint8_t *</td>          <td class="paramname"><span class="paramname"><em>buf</em></span></td><td>)</td>
           <td></td>
@@ -306,6 +308,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section note"><dt>Note</dt><dd>The device returns (E[2:0] - T[2:0] + 1) data bytes: the driver clocks the maximum reply and verifies the inverted CRC-16 over what was actually transmitted. When a Write Scratchpad completed since the last reset/select, the driver verifies the echoed TA1/TA2/ES against the latched values, rejects a set PF flag (incomplete write) and compares the read-back data with the payload that was sent; it clears the success flag on any mismatch (<a class="el" href="#gab89799ec5dcc6e9275437b2058b6712f" title="Result of the last completed DS2431 operation.">ds2431_last_command_ok()</a> reports 0). Without a pending write there is nothing to compare against, so the frame is returned with the flag set from presence. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if the Read Scratchpad was scheduled, 0 if the request was rejected (NULL buf, or an operation is already in flight / a search is running) </dd></dl>
 
 </div>
 </div>
@@ -380,7 +383,7 @@ Applies only while the driver is idle. A select() clears the latched write-cycle
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Drives the DS2431 EEPROM programming hold-off (t_PROG) through the strong pull-up (bus pin switched to push-pull HIGH), then releases the line back to the passive pull-up. Call once after <a class="el" href="#ga0155f21c0142af08aa487c4892d92863" title="Initialize DS2431 driver hardware and peripherals.">ds2431_init()</a> or between operations; applies to all subsequent Copy Scratchpad runs. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Drives the DS2431 EEPROM programming hold-off (t_PROG) through the strong pull-up (bus pin switched to push-pull HIGH), then releases the line back to the passive pull-up. Call once after <a class="el" href="#ga0155f21c0142af08aa487c4892d92863" title="Initialize DS2431 driver hardware and peripherals.">ds2431_init()</a> or between operations. The mode is latched when an operation starts, so a change made while an operation is running applies to the next operation, not the one in flight. </dd></dl>
 
 </div>
 </div>
@@ -418,7 +421,7 @@ Applies only while the driver is idle. A select() clears the latched write-cycle
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if the Write Scratchpad was scheduled, 0 if the request was rejected (NULL data, len out of range, addr + len beyond the EEPROM, addr not 8-byte aligned, or an operation is already in flight / a search is running) </dd></dl>
-<dl class="section note"><dt>Note</dt><dd>The EEPROM is programmed in 8-byte blocks: addr must be 8-byte aligned (a misaligned addr is rejected) and len should be the full block. A shorter len leaves the remaining scratchpad bytes stale, sets the device's PF flag, and Copy Scratchpad then refuses the block; the driver reports that as a failure (<a class="el" href="#gaf8b5929a4ff272d33661dc7ab1efc0c0" title="Read the scratchpad frame (non-blocking).">ds2431_read_scratchpad()</a> and <a class="el" href="#gae73ff95454781800729a849dcf9ef79c" title="Copy the scratchpad into the EEPROM (non-blocking).">ds2431_copy_scratchpad()</a> both clear the success flag). The write only fills the volatile scratchpad; run <a class="el" href="#gaf8b5929a4ff272d33661dc7ab1efc0c0" title="Read the scratchpad frame (non-blocking).">ds2431_read_scratchpad()</a> to verify and <a class="el" href="#gae73ff95454781800729a849dcf9ef79c" title="Copy the scratchpad into the EEPROM (non-blocking).">ds2431_copy_scratchpad()</a> to program the EEPROM. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The EEPROM is programmed in 8-byte blocks: addr must be 8-byte aligned (a misaligned addr is rejected) and len should be the full block. A shorter len leaves the remaining scratchpad bytes stale, sets the device's PF flag, and Copy Scratchpad then refuses the block; the driver reports that as a failure (<a class="el" href="#gaa855dd96b80782c1c0bc4fcb769d7a69" title="Read the scratchpad frame (non-blocking).">ds2431_read_scratchpad()</a> and <a class="el" href="#ga2293ca63f81067ab98334b348f9d10b4" title="Copy the scratchpad into the EEPROM (non-blocking).">ds2431_copy_scratchpad()</a> both clear the success flag). The write only fills the volatile scratchpad; run <a class="el" href="#gaa855dd96b80782c1c0bc4fcb769d7a69" title="Read the scratchpad frame (non-blocking).">ds2431_read_scratchpad()</a> to verify and <a class="el" href="#ga2293ca63f81067ab98334b348f9d10b4" title="Copy the scratchpad into the EEPROM (non-blocking).">ds2431_copy_scratchpad()</a> to program the EEPROM. </dd></dl>
 
 </div>
 </div>
