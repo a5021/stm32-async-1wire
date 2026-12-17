@@ -187,7 +187,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [f0, f1, f3, f4, g0, g4, l4, h5, h7]
+        backend: [f0, f1, f3, f4, f7, g0, g4, l4, c5, h5, u5, h7]
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -233,6 +233,12 @@ jobs:
             make test-h5 COVERAGE=1
           elif [ "${{ matrix.backend }}" = "h7" ]; then
             make test-h7 COVERAGE=1
+          elif [ "${{ matrix.backend }}" = "f7" ]; then
+            make test-f7 COVERAGE=1
+          elif [ "${{ matrix.backend }}" = "c5" ]; then
+            make test-c5 COVERAGE=1
+          elif [ "${{ matrix.backend }}" = "u5" ]; then
+            make test-u5 COVERAGE=1
           else
             make test COVERAGE=1
           fi
@@ -254,6 +260,12 @@ jobs:
             make test-lowpower-h5 COVERAGE=1
           elif [ "${{ matrix.backend }}" = "h7" ]; then
             make test-lowpower-h7 COVERAGE=1
+          elif [ "${{ matrix.backend }}" = "f7" ]; then
+            make test-lowpower-f7 COVERAGE=1
+          elif [ "${{ matrix.backend }}" = "c5" ]; then
+            make test-lowpower-c5 COVERAGE=1
+          elif [ "${{ matrix.backend }}" = "u5" ]; then
+            make test-lowpower-u5 COVERAGE=1
           else
             make test-lowpower COVERAGE=1
           fi
