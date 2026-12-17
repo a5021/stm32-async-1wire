@@ -90,6 +90,8 @@ typedef struct {
 #define DS2431_FLAG_PENDING (1u << 4)
 /** @brief Set on the scratchpad frame read: verify the TA/ES echo when pending */
 #define DS2431_FLAG_ECHO (1u << 5)
+/** @brief Per-operation copy of DS2431_FLAG_PARASITE, latched at operation start */
+#define DS2431_FLAG_OP_PARASITE (1u << 6)
 
 /* Copy Scratchpad completion pattern: after the t_PROG window the device
  * transmits an alternating 0/1 sequence until the master resets it, which a
@@ -104,7 +106,7 @@ typedef struct {
  * boundary. */
 uint8_t ds2431_can_start(const DS2431_ctx_t* c);
 uint8_t ds2431_build(DS2431_ctx_t* c, uint8_t command);
-uint8_t ds2431_start(DS2431_ctx_t* c, uint8_t command, uint8_t* out);
+uint8_t ds2431_start(DS2431_ctx_t* c, uint8_t command, uint8_t* out, uint8_t op_flags);
 uint8_t ds2431_poll(DS2431_ctx_t* c);
 
 /* Scratchpad reply helpers shared by the engine and the read-scratchpad poll

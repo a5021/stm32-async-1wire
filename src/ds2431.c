@@ -116,21 +116,27 @@ void ds2431_select(const uint8_t* rom) {
  * @param[in,out] dst Buffer for the read data; written on success
  * @param[in] addr Start address in EEPROM (0 .. DS2431_EEPROM_SIZE - 1)
  * @param[in] len Bytes to read, 1 .. DS2431_READ_PASS
- * @note Out-of-range requests are ignored.
+ * @return 1 if the Read Memory was scheduled, 0 if the request was rejected
+ *         (NULL dst, len out of range, addr + len beyond the EEPROM, or an
+ *         operation is already in flight / a search is running)
+ * @note Out-of-range and busy requests leave the driver context untouched.
  */
-void ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len) {
+uint8_t ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len) {
     if (dst == 0) {
-        return;
+        return 0;
     }
     if (len < 1u || len > DS2431_READ_PASS || addr >= DS2431_EEPROM_SIZE ||
         (uint16_t)addr + len > DS2431_EEPROM_SIZE) {
-        return;
+        return 0;
+    }
+    if (!ds2431_can_start(&ctx)) {
+        return 0;
     }
     ctx.addr_lo = (uint8_t)(addr & 0xffu);
     ctx.addr_hi = (uint8_t)(addr >> 8);
     ctx.len = len;
     ctx.plen = 0;
-    ds2431_start(&ctx, DS2431_READ_MEMORY, dst);
+    return ds2431_start(&ctx, DS2431_READ_MEMORY, dst, 0);
 }
 
 /**
@@ -167,10 +173,7 @@ uint8_t ds2431_write_scratchpad(uint16_t addr, const uint8_t* data, uint8_t len)
         (uint16_t)addr + len > DS2431_EEPROM_SIZE || (addr & 0x07u) != 0u) {
         return 0;
     }
-    /* Schedule first: on a busy/search reject nothing is latched, so a
-     * previous write cycle's pending TA/ES is never silently replaced by a
-     * write that never ran. */
-    if (!ds2431_start(&ctx, DS2431_WRITE_SCRATCHPAD, 0)) {
+    if (!ds2431_can_start(&ctx)) {
         return 0;
     }
     ctx.addr_lo = (uint8_t)(addr & 0xffu);
@@ -185,7 +188,7 @@ uint8_t ds2431_write_scratchpad(uint16_t addr, const uint8_t* data, uint8_t len)
         ctx.payload[i] = data[i];
     }
     ctx.flags |= DS2431_FLAG_PENDING;
-    return 1;
+    return ds2431_start(&ctx, DS2431_WRITE_SCRATCHPAD, 0, 0);
 }
 
 /**
@@ -202,15 +205,20 @@ uint8_t ds2431_write_scratchpad_poll(void) { return ds2431_poll(&ctx); }
  *       verifies the CRC over the (E[2:0] - T[2:0] + 1) bytes the device
  *       actually transmitted; the valid window is copied to @p buf and the
  *       remaining bytes up to DS2431_SCRATCH_FRAME are zeroed.
+ * @return 1 if the Read Scratchpad was scheduled, 0 if the request was
+ *         rejected (NULL buf, or an operation is already in flight / a search
+ *         is running)
  */
-void ds2431_read_scratchpad(uint8_t* buf) {
+uint8_t ds2431_read_scratchpad(uint8_t* buf) {
     if (buf == 0) {
-        return;
+        return 0;
+    }
+    if (!ds2431_can_start(&ctx)) {
+        return 0;
     }
     ctx.len = DS2431_SCRATCH_FRAME_CRC;
     ctx.plen = 0;
-    ds2431_start(&ctx, DS2431_READ_SCRATCHPAD, buf);
-    ctx.flags |= DS2431_FLAG_ECHO;
+    return ds2431_start(&ctx, DS2431_READ_SCRATCHPAD, buf, DS2431_FLAG_ECHO);
 }
 
 /**
@@ -241,14 +249,20 @@ uint8_t ds2431_read_scratchpad_poll(void) {
  *       set, invalid address or copy-protected page) and reports failure.
  *       Ignored unless a Write Scratchpad completed since the last
  *       reset/select.
+ * @return 1 if the Copy Scratchpad was scheduled, 0 if the request was
+ *         rejected (no pending Write Scratchpad, or an operation is already in
+ *         flight / a search is running)
  */
-void ds2431_copy_scratchpad(void) {
+uint8_t ds2431_copy_scratchpad(void) {
     if ((ctx.flags & DS2431_FLAG_PENDING) == 0u) {
-        return;
+        return 0;
+    }
+    if (!ds2431_can_start(&ctx)) {
+        return 0;
     }
     ctx.len = 1; // read the copy completion pattern after the hold-off
     ctx.plen = 0; // ES comes from ctx.es; the write payload stays for the echo check
-    ds2431_start(&ctx, DS2431_COPY_SCRATCHPAD, 0);
+    return ds2431_start(&ctx, DS2431_COPY_SCRATCHPAD, 0, 0);
 }
 
 /**

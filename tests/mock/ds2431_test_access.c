@@ -9,6 +9,7 @@
 #include "../src/onewire.c"
 #include "hw_model.h"
 #include <stddef.h>
+#include <string.h>
 
 void ds2431_test_register_buffers(void) {
     /* ctx.u.cap aliases ctx.u.pulse and ctx.u.cmd (one union): the reset and
@@ -70,4 +71,29 @@ void ds2431_test_reset_search(void) {
     search_ctx.id_bit_number = 0;
     search_ctx.last_discrepancy = 0;
     search_ctx.last_zero = 0;
+}
+
+uint8_t ds2431_test_op_parasite(void) {
+    return (uint8_t)((ctx.flags & DS2431_FLAG_OP_PARASITE) != 0u);
+}
+
+void ds2431_test_get_state(ds2431_test_state_t* out) {
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    out->flags = ctx.flags;
+    out->phase = ctx.phase;
+    out->command = ctx.command;
+    out->addr_lo = ctx.addr_lo;
+    out->addr_hi = ctx.addr_hi;
+    out->len = ctx.len;
+    out->plen = ctx.plen;
+    out->es = ctx.es;
+    for (uint8_t i = 0; i < DS2431_SCRATCH_SIZE; i++) {
+        out->payload[i] = ctx.payload[i];
+    }
+    for (uint8_t i = 0; i < DS2431_ROM_BYTES; i++) {
+        out->selected_rom[i] = ctx.selected_rom[i];
+    }
 }

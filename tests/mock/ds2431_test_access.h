@@ -34,4 +34,23 @@ uint8_t ds2431_test_is_finished(void);
  * driver operation may start. For host loops that drive many operations. */
 void ds2431_test_reset_search(void);
 
+/* Snapshot of the driver state that a rejected start must not change. */
+typedef struct {
+    uint8_t flags;
+    uint8_t phase;
+    uint8_t command;
+    uint8_t addr_lo;
+    uint8_t addr_hi;
+    uint8_t len;
+    uint8_t plen;
+    uint8_t es;
+    uint8_t payload[8];
+    uint8_t selected_rom[8];
+} ds2431_test_state_t;
+
+void ds2431_test_get_state(ds2431_test_state_t* out);
+
+/* 1 when the current/last operation latched parasite-power mode at start. */
+uint8_t ds2431_test_op_parasite(void);
+
 #endif /* DS2431_TEST_ACCESS_H */

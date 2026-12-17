@@ -84,22 +84,31 @@ uint8_t ds2431_build(DS2431_ctx_t* c, uint8_t command) {
  * @brief Schedule a new non-blocking DS2431 operation
  * @param[in] command DS2431 function command byte
  * @param[in] out User result buffer (may be NULL; only written on success)
+ * @param[in] op_flags Per-operation flags to set (DS2431_FLAG_ECHO)
  * @return 1 if the operation was scheduled, 0 if it was rejected (the driver
  *         is busy or a device search owns the timer)
  * @note Ignored unless the driver is parked (IDLE/DONE) and the device search
  *       is finished. The result buffer must stay valid until the operation
- *       completes (ds2431_*_poll() reports 1).
+ *       completes (ds2431_*_poll() reports 1). Rejecting a start changes
+ *       nothing in the context. The parasite-power mode is latched here so a
+ *       later ds2431_set_parasite() call applies to the next operation only.
  */
-uint8_t ds2431_start(DS2431_ctx_t* c, uint8_t command, uint8_t* out) {
+uint8_t ds2431_start(DS2431_ctx_t* c, uint8_t command, uint8_t* out, uint8_t op_flags) {
     if (!ds2431_can_start(c)) {
         return 0; // the timer belongs to someone else right now
     }
     c->command = command;
     c->out = out;
-    /* Fresh operation: clear the per-operation success/echo bits; the
-     * address-mode and parasite flags and the pending write-cycle state
-     * survive (they belong to the configuration / to the addressed device). */
-    c->flags &= (uint8_t)~(DS2431_FLAG_OK | DS2431_FLAG_FINISHED | DS2431_FLAG_ECHO);
+    /* Fresh operation: clear the per-operation success/echo/parasite bits; the
+     * address-mode and parasite configuration flags and the pending write-cycle
+     * state survive (they belong to the configuration / to the addressed
+     * device). Latch the current parasite configuration for this operation. */
+    c->flags &= (uint8_t)~(DS2431_FLAG_OK | DS2431_FLAG_FINISHED | DS2431_FLAG_ECHO |
+                           DS2431_FLAG_OP_PARASITE);
+    c->flags |= (uint8_t)(op_flags & DS2431_FLAG_ECHO);
+    if ((c->flags & DS2431_FLAG_PARASITE) != 0u) {
+        c->flags |= DS2431_FLAG_OP_PARASITE;
+    }
     onewire_strong_pullup(0);
     c->phase = DS2431_PH_RESET;
     onewire_reset((volatile uint16_t*)c->u.cap); // Schedule the first hardware operation
@@ -187,7 +196,7 @@ uint8_t ds2431_poll(DS2431_ctx_t* c) {
                 break;
             }
         }
-        if ((c->flags & DS2431_FLAG_PARASITE) != 0u) {
+        if ((c->flags & DS2431_FLAG_OP_PARASITE) != 0u) {
             onewire_strong_pullup(1);
         }
         // Build the command table in-place over the consumed reset capture;
@@ -209,13 +218,13 @@ uint8_t ds2431_poll(DS2431_ctx_t* c) {
             ow_start_wait(DS2431_TPROG_US);
             c->phase = DS2431_PH_WAIT;
         } else if (c->len) {
-            if ((c->flags & DS2431_FLAG_PARASITE) != 0u) {
+            if ((c->flags & DS2431_FLAG_OP_PARASITE) != 0u) {
                 onewire_strong_pullup(0);
             }
             onewire_read_data((volatile uint8_t*)c->u.pulse, c->len);
             c->phase = DS2431_PH_READ;
         } else {
-            if ((c->flags & DS2431_FLAG_PARASITE) != 0u) {
+            if ((c->flags & DS2431_FLAG_OP_PARASITE) != 0u) {
                 onewire_strong_pullup(0);
             }
             c->flags |= DS2431_FLAG_OK;
@@ -289,8 +298,7 @@ uint8_t ds2431_poll(DS2431_ctx_t* c) {
 
     case DS2431_PH_WAIT:
         // Hold-off completed (Copy Scratchpad): release the strong pull-up
-        // unconditionally (idempotent) so a parasite flag cleared mid-window
-        // cannot leave the bus actively driven, then sample the device's copy
+        // unconditionally (idempotent), then sample the device's copy
         // completion pattern (c->len bytes, one for Copy Scratchpad).
         onewire_strong_pullup(0);
         onewire_read_data((volatile uint8_t*)c->u.pulse, c->len);

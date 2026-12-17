@@ -226,7 +226,7 @@ void test_read_memory_skip_rom(void) {
     const uint8_t want[8] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
     set_read_bytes(want, 8);
     hw_set_capture_source(de_capture_present);
-    ds2431_read_memory(buf, 0x40, 8);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_memory(buf, 0x40, 8));
     drive_ops(ds2431_read_memory_poll, 2); /* reset + command write */
     assert_cmd_bytes(k_bytes, sizeof(k_bytes));
     drive(ds2431_read_memory_poll); /* finish the read */
@@ -270,11 +270,11 @@ void test_read_memory_no_presence_aborts(void) {
 void test_read_memory_out_of_range_ignored(void) {
     uint8_t buf[8] = {0};
     hw_set_capture_source(de_capture_present);
-    ds2431_read_memory(buf, 0x00, 9); /* len > DS2431_READ_PASS */
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(buf, 0x00, 9)); /* len > DS2431_READ_PASS */
     drive(ds2431_read_memory_poll);
     TEST_ASSERT_EQUAL_UINT8(0, hw_ccr3_feed_log()->count);
 
-    ds2431_read_memory(buf, 0x7F, 2); /* addr + len > EEPROM_SIZE */
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(buf, 0x7F, 2)); /* addr + len > EEPROM_SIZE */
     drive(ds2431_read_memory_poll);
     TEST_ASSERT_EQUAL_UINT8(0, hw_ccr3_feed_log()->count);
 }
@@ -392,14 +392,14 @@ void test_write_scratchpad_misaligned_rejected(void) {
 
 void test_read_memory_null_buffer_ignored(void) {
     hw_set_capture_source(de_capture_present);
-    ds2431_read_memory(0, 0x00, 8);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(0, 0x00, 8));
     /* Nothing scheduled: the timer stays idle and poll reports finished. */
     TEST_ASSERT_EQUAL_UINT8(0, mock_tim1.CR1 & TIM_CR1_CEN);
     TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_memory_poll());
 }
 
 void test_read_scratchpad_null_buffer_ignored(void) {
-    ds2431_read_scratchpad(0);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_scratchpad(0));
     TEST_ASSERT_EQUAL_UINT8(0, mock_tim1.CR1 & TIM_CR1_CEN);
     TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_scratchpad_poll());
 }
@@ -472,6 +472,81 @@ void test_write_scratchpad_rejected_while_busy(void) {
     drive(ds2431_read_memory_poll);
 }
 
+static void assert_rejected_launches_keep_state(const ds2431_test_state_t* before) {
+    const uint8_t data[DS2431_SCRATCH_SIZE] = {0xA0, 0xA1, 0xA2, 0xA3,
+                                               0xA4, 0xA5, 0xA6, 0xA7};
+    uint8_t dst[DS2431_READ_PASS] = {0};
+    uint8_t frame[DS2431_SCRATCH_FRAME] = {0};
+    ds2431_test_state_t after;
+
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_memory(dst, 0x40, 2));
+    ds2431_test_get_state(&after);
+    TEST_ASSERT_TRUE(memcmp(before, &after, sizeof(after)) == 0);
+
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_read_scratchpad(frame));
+    ds2431_test_get_state(&after);
+    TEST_ASSERT_TRUE(memcmp(before, &after, sizeof(after)) == 0);
+
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_write_scratchpad(0x40, data, DS2431_SCRATCH_SIZE));
+    ds2431_test_get_state(&after);
+    TEST_ASSERT_TRUE(memcmp(before, &after, sizeof(after)) == 0);
+
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_copy_scratchpad());
+    ds2431_test_get_state(&after);
+    TEST_ASSERT_TRUE(memcmp(before, &after, sizeof(after)) == 0);
+}
+
+void test_launch_rejected_while_busy_preserves_context(void) {
+    const uint8_t data[DS2431_SCRATCH_SIZE] = {1, 2, 3, 4, 5, 6, 7, 8};
+    const uint8_t want[1] = {0x5A};
+    uint8_t buf[1] = {0};
+    ds2431_test_state_t before;
+
+    /* Complete a Write Scratchpad so PENDING is set and a Copy request would
+     * pass its pending guard, then keep a Read Memory running. */
+    hw_set_capture_source(de_capture_present);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_write_scratchpad(0x40, data, DS2431_SCRATCH_SIZE));
+    drive(ds2431_write_scratchpad_poll);
+
+    hw_set_capture_source(de_capture_present);
+    set_read_bytes(want, 1);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_memory(buf, 0x00, 1));
+
+    /* Before the reset completes, after the command write is scheduled and
+     * after the read is scheduled. */
+    ds2431_test_get_state(&before);
+    assert_rejected_launches_keep_state(&before);
+    drive_ops(ds2431_read_memory_poll, 1);
+
+    ds2431_test_get_state(&before);
+    assert_rejected_launches_keep_state(&before);
+    drive_ops(ds2431_read_memory_poll, 1);
+
+    ds2431_test_get_state(&before);
+    assert_rejected_launches_keep_state(&before);
+    drive_ops(ds2431_read_memory_poll, 1);
+
+    ds2431_test_get_state(&before);
+    assert_rejected_launches_keep_state(&before);
+    drive(ds2431_read_memory_poll);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_last_command_ok());
+    TEST_ASSERT_EQUAL_UINT8(want[0], buf[0]);
+}
+
+void test_launch_rejected_during_search_preserves_context(void) {
+    ds2431_test_state_t before;
+    const uint8_t data[DS2431_SCRATCH_SIZE] = {1, 2, 3, 4, 5, 6, 7, 8};
+
+    ds2431_test_set_pending(0x40, 0x00, 0x07);
+    ds2431_test_set_payload(data, DS2431_SCRATCH_SIZE);
+    onewire_search_start(0, 1, ONEWIRE_SEARCH_ROM, 0);
+    TEST_ASSERT_TRUE(onewire_search_active());
+
+    ds2431_test_get_state(&before);
+    assert_rejected_launches_keep_state(&before);
+    ds2431_test_reset_search();
+}
+
 /*-------------------------------------------------------------
  *  4. Read Scratchpad (frame + echo + CRC verification)
  * -----------------------------------------------------------*/
@@ -492,7 +567,7 @@ void test_read_scratchpad_echo_verified(void) {
     frame[2] = 0x07; /* ES = (0x40 + 8 - 1) & 0x07 */
     memcpy(&frame[3], data, 8);
     set_scratchpad_reply(frame);
-    ds2431_read_scratchpad(got);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_read_scratchpad(got));
     drive_ops(ds2431_read_scratchpad_poll, 2); /* reset + command write */
     assert_cmd_bytes((const uint8_t[]){0xCC, 0xAA}, 2);
     drive(ds2431_read_scratchpad_poll); /* finish the frame read */
@@ -661,7 +736,7 @@ void test_copy_scratchpad_requires_pending_write(void) {
     /* Copy sends TA + ES from the last Write Scratchpad; without one there is
      * nothing to program, so it must be ignored. */
     hw_set_capture_source(de_capture_present);
-    ds2431_copy_scratchpad();
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_copy_scratchpad());
     TEST_ASSERT_EQUAL_UINT8(0, hw_ccr3_feed_log()->count);
     TEST_ASSERT_EQUAL_UINT8(1, ds2431_copy_scratchpad_poll());
     TEST_ASSERT_EQUAL_UINT8(0, ds2431_last_command_ok());
@@ -675,7 +750,7 @@ void test_copy_scratchpad_waits_tprog(void) {
     drive(ds2431_write_scratchpad_poll);
     TEST_ASSERT_EQUAL_UINT8(1, ds2431_last_command_ok());
 
-    ds2431_copy_scratchpad();
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_copy_scratchpad());
     drive_ops(ds2431_copy_scratchpad_poll, 2); /* reset + command write */
     assert_cmd_bytes(k_bytes, sizeof(k_bytes));
     drive_ops(ds2431_copy_scratchpad_poll, 1); /* run the t_PROG hold-off timer */
@@ -796,6 +871,46 @@ void test_write_cycle_e2e(void) {
     }
 }
 
+void test_parasite_mode_latched_per_operation(void) {
+    const uint8_t data[DS2431_SCRATCH_SIZE] = {1, 2, 3, 4, 5, 6, 7, 8};
+    const uint8_t status = 0xAA;
+
+    hw_set_capture_source(de_capture_present);
+    ds2431_test_set_pending(0x40, 0x00, 0x07);
+    ds2431_test_set_payload(data, DS2431_SCRATCH_SIZE);
+
+    /* Start in parasite mode, then turn it off while Copy is running: the
+     * operation must still hold the strong pull-up through t_PROG. */
+    ds2431_set_parasite(1);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_copy_scratchpad());
+    ds2431_set_parasite(0);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_parasite_mode());
+    drive_ops(ds2431_copy_scratchpad_poll, 2); /* reset + command write */
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_test_op_parasite());
+    TEST_ASSERT_EQUAL_UINT8(1, MOCK_PIN_IS_PP());
+    set_read_bytes(&status, 1);
+    drive(ds2431_copy_scratchpad_poll);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_last_command_ok());
+
+    /* Start with external power, then turn parasite mode on: the in-flight
+     * operation must not engage the strong pull-up. */
+    hw_set_capture_source(de_capture_present);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_copy_scratchpad());
+    ds2431_set_parasite(1);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_parasite_mode());
+    drive_ops(ds2431_copy_scratchpad_poll, 2); /* reset + command write */
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_test_op_parasite());
+#if !OW_DRIVE_ACTIVE
+    /* The active-drive write path leaves the pin push-pull for its own
+     * command write, so only the default build can observe the idle pin. */
+    TEST_ASSERT_EQUAL_UINT8(1, MOCK_PIN_IS_OD());
+#endif
+    set_read_bytes(&status, 1);
+    drive(ds2431_copy_scratchpad_poll);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_last_command_ok());
+    ds2431_set_parasite(0);
+}
+
 /*-------------------------------------------------------------
  *  Run all DS2431 tests
  * -----------------------------------------------------------*/
@@ -823,6 +938,8 @@ void run_test_ds2431(void) {
     TEST_RUN(test_select_rejected_during_search);
     TEST_RUN(test_select_null_returns_to_skip_rom);
     TEST_RUN(test_write_scratchpad_rejected_while_busy);
+    TEST_RUN(test_launch_rejected_while_busy_preserves_context);
+    TEST_RUN(test_launch_rejected_during_search_preserves_context);
     TEST_RUN(test_read_scratchpad_echo_verified);
     TEST_RUN(test_read_scratchpad_echo_mismatch);
     TEST_RUN(test_read_scratchpad_invalid_window_aborts);
@@ -835,5 +952,6 @@ void run_test_ds2431(void) {
     TEST_RUN(test_copy_scratchpad_waits_tprog);
     TEST_RUN(test_copy_scratchpad_reports_refusal);
     TEST_RUN(test_copy_scratchpad_no_presence_aborts);
+    TEST_RUN(test_parasite_mode_latched_per_operation);
     TEST_RUN(test_write_cycle_e2e);
 }

@@ -248,8 +248,9 @@ void ds2431_select(const uint8_t* rom);
  * @note Drives the DS2431 EEPROM programming hold-off (t_PROG) through the
  *       strong pull-up (bus pin switched to push-pull HIGH), then releases
  *       the line back to the passive pull-up. Call once after ds2431_init()
- *       or between operations; applies to all subsequent Copy Scratchpad
- *       runs.
+ *       or between operations. The mode is latched when an operation starts,
+ *       so a change made while an operation is running applies to the next
+ *       operation, not the one in flight.
  */
 void ds2431_set_parasite(uint8_t parasite);
 
@@ -276,11 +277,15 @@ uint8_t ds2431_last_command_ok(void);
  * @param[in] addr Start address in EEPROM (0 .. DS2431_EEPROM_SIZE - 1)
  * @param[in] len Bytes to read, 1 .. DS2431_READ_PASS; addr + len must not
  *                exceed DS2431_EEPROM_SIZE
+ * @return 1 if the Read Memory was scheduled, 0 if the request was rejected
+ *         (NULL dst, len out of range, addr + len beyond the EEPROM, or an
+ *         operation is already in flight / a search is running)
  * @note Issues a Read Memory (0xF0) command from addr. Result validity:
- *       check ds2431_last_command_ok() after the poll reports 1. Out-of-range
- *       requests are ignored. Large regions are read in repeated passes.
+ *       check ds2431_last_command_ok() after the poll reports 1. A rejected
+ *       request leaves the driver context untouched. Large regions are read
+ *       in repeated passes.
  */
-void ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
+uint8_t ds2431_read_memory(uint8_t* dst, uint16_t addr, uint8_t len);
 
 /**
  * @brief Advance the non-blocking Read Memory operation
@@ -330,8 +335,11 @@ uint8_t ds2431_write_scratchpad_poll(void);
  *       success flag on any mismatch (ds2431_last_command_ok() reports 0).
  *       Without a pending write there is nothing to compare against, so the
  *       frame is returned with the flag set from presence.
+ * @return 1 if the Read Scratchpad was scheduled, 0 if the request was
+ *         rejected (NULL buf, or an operation is already in flight / a search
+ *         is running)
  */
-void ds2431_read_scratchpad(uint8_t* buf);
+uint8_t ds2431_read_scratchpad(uint8_t* buf);
 
 /**
  * @brief Advance the non-blocking scratchpad frame read
@@ -348,8 +356,11 @@ uint8_t ds2431_read_scratchpad_poll(void);
  *       for 0xAA (logic 1 = the device refused the copy: PF set, invalid
  *       address or copy-protected page). Ignored unless a Write Scratchpad
  *       completed since the last reset/select.
+ * @return 1 if the Copy Scratchpad was scheduled, 0 if the request was
+ *         rejected (no pending Write Scratchpad, or an operation is already in
+ *         flight / a search is running)
  */
-void ds2431_copy_scratchpad(void);
+uint8_t ds2431_copy_scratchpad(void);
 
 /**
  * @brief Advance the non-blocking Copy Scratchpad operation
