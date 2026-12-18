@@ -22,8 +22,8 @@
 #   app            text    bss
 #   0_dma_pressure 2556    1484   (diagnostic; 1024 B of it is the stress array)
 #   6_statistics   6004    1788
-#   8_ds2431       5700    768
-#   9_multi        11880   1456
+#   8_ds2431       5800    768
+#   9_multi        11936   1456
 #
 # Budgets (measured 2026-10-07, toolchain 15.2, defaults, no EXT flags —
 # parasite/power flags only retune pulse values, not sizes).
@@ -51,6 +51,11 @@
 #   where there is no hardware divider, dropping __divsi3 and its idivmod
 #   wrapper (~480 B). Divider-equipped cores keep the original expressions.
 # 2026-11-10: 9_multi text 12764->12792 for the DS2413 pin/latch split.
+# 2026-12-18: 8_ds2431 text 5700->5800 and 9_multi 11880->11936 for the
+#   DS2431 launch contract: rejecting a busy start before touching the driver
+#   context adds an ownership check in read_memory, read_scratchpad and
+#   copy_scratchpad, and each start now returns its accept/reject status.
+#   No .bss movement.
 #   family  libsum(5_commands)  total(5_commands)  total(1_basic)
 #   f0             329                 652              432
 #   f4             434                 756              536
@@ -330,8 +335,8 @@ check STM32C552xx 329 2192 1976
 
 check_app STM32F030x6 0_dma_pressure 2556 1484
 check_app STM32F030x6 6_statistics 6004 1788
-check_app STM32F030x6 8_ds2431 5700 768
-check_app STM32F030x6 9_multi 11880 1456
+check_app STM32F030x6 8_ds2431 5800 768
+check_app STM32F030x6 9_multi 11936 1456
 
 if [ "$fail" -ne 0 ]; then
     exit 1
