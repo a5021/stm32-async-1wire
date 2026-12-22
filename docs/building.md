@@ -36,8 +36,10 @@
     (`make fuzz-all`), **cppcheck** (CI static analysis), **shellcheck**
     (`make check-shell`), **doxygen** (API docs), **lcov** (only to turn the
     `.gcda` files from `COVERAGE=1` into a report — CI
-    does this step, there is no Makefile target for it), and **python3**
-    (`make test-manifest`).
+    does this step, there is no Makefile target for it), and **Python 3**
+    (`python3` or `python`; the Makefile picks whichever is available, and
+    `PYTHON=...` overrides it for `make test-manifest` and the other Python
+    targets).
 -   **cmake** ≥ 3.14: only for the CMake build path (`find_package` /
     FetchContent); the Makefile path does not need it.
 -   **clang-format**: use the exact version CI pins (see the `format` job in

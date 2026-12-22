@@ -1146,7 +1146,10 @@ test-ram:
 # between "unset, use the bench profile" and "empty, the caller opted out" by
 # whether the variable is present at all. A Makefile default would make every
 # run look like the opt-out and silently drop the parasite pull-up.
-PYTHON ?= python3
+# Prefer `python` when it is Python 3 (Windows installs it under that name;
+# a Cygwin `python3` symlink may not be executable directly), else `python3`
+# (Linux/CI). An explicit PYTHON=... still overrides this.
+PYTHON ?= $(shell python -c "import sys; sys.exit(sys.version_info[0] != 3)" >/dev/null 2>&1 && echo python || echo python3)
 HIL_SCRIPT ?= smoke
 HIL_MCU ?=
 EXPECTED_DEVICES ?=
