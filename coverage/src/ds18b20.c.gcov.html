@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Test Date:</td>
-            <td class="headerValue">2026-12-18 04:20:26</td>
+            <td class="headerValue">2026-12-22 04:00:59</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntryLo">60.0&nbsp;%</td>
@@ -352,20 +352,20 @@
 <span id="L280"><span class="lineNum">     280</span>                 :             :  *          low-power or DS18B20 software state. Starting a new driver lifecycle</span>
 <span id="L281"><span class="lineNum">     281</span>                 :             :  *          requires an MCU reset.</span>
 <span id="L282"><span class="lineNum">     282</span>                 :             :  */</span>
-<span id="L283"><span class="lineNum">     283</span>                 :<span class="tlaGNC">        2893 : void ds18b20_init(void) {</span></span>
-<span id="L284"><span class="lineNum">     284</span>                 :<span class="tlaGNC">        2893 :     onewire_init();</span></span>
+<span id="L283"><span class="lineNum">     283</span>                 :<span class="tlaGNC">        2819 : void ds18b20_init(void) {</span></span>
+<span id="L284"><span class="lineNum">     284</span>                 :<span class="tlaGNC">        2819 :     onewire_init();</span></span>
 <span id="L285"><span class="lineNum">     285</span>                 :             :     // No resolution change or command transaction running after init; the</span>
 <span id="L286"><span class="lineNum">     286</span>                 :             :     // DS18B20 powers up at 12 bit (750ms conversion), so wait for exactly that</span>
 <span id="L287"><span class="lineNum">     287</span>                 :             :     // until a scratchpad read or set_resolution tells us otherwise.</span>
-<span id="L288"><span class="lineNum">     288</span>                 :<span class="tlaGNC">        2893 :     res_ctx.flags |= DS18B20_RES_FLAG_FINISHED;</span></span>
-<span id="L289"><span class="lineNum">     289</span>                 :<span class="tlaGNC">        2893 :     txn_ctx.flags |= DS18B20_TXN_FLAG_FINISHED;</span></span>
-<span id="L290"><span class="lineNum">     290</span>                 :<span class="tlaGNC">        2893 :     ctx.resolution = DS18B20_RES_DEFAULT;</span></span>
-<span id="L291"><span class="lineNum">     291</span>                 :<span class="tlaGNC">        2893 :     ctx.scan_index = 0;</span></span>
+<span id="L288"><span class="lineNum">     288</span>                 :<span class="tlaGNC">        2819 :     res_ctx.flags |= DS18B20_RES_FLAG_FINISHED;</span></span>
+<span id="L289"><span class="lineNum">     289</span>                 :<span class="tlaGNC">        2819 :     txn_ctx.flags |= DS18B20_TXN_FLAG_FINISHED;</span></span>
+<span id="L290"><span class="lineNum">     290</span>                 :<span class="tlaGNC">        2819 :     ctx.resolution = DS18B20_RES_DEFAULT;</span></span>
+<span id="L291"><span class="lineNum">     291</span>                 :<span class="tlaGNC">        2819 :     ctx.scan_index = 0;</span></span>
 <span id="L292"><span class="lineNum">     292</span>                 :             :     // External power is the default wiring assumption; parasite-powered</span>
 <span id="L293"><span class="lineNum">     293</span>                 :             :     // setups opt in explicitly via ds18b20_set_parasite(). The flag byte</span>
 <span id="L294"><span class="lineNum">     294</span>                 :             :     // starts clear (address_mode/scan_mode/parasite all zero).</span>
-<span id="L295"><span class="lineNum">     295</span>                 :<span class="tlaGNC">        2893 :     ctx.flags = 0u;</span></span>
-<span id="L296"><span class="lineNum">     296</span>                 :<span class="tlaGNC">        2893 : }</span></span>
+<span id="L295"><span class="lineNum">     295</span>                 :<span class="tlaGNC">        2819 :     ctx.flags = 0u;</span></span>
+<span id="L296"><span class="lineNum">     296</span>                 :<span class="tlaGNC">        2819 : }</span></span>
 <span id="L297"><span class="lineNum">     297</span>                 :             : </span>
 <span id="L298"><span class="lineNum">     298</span>                 :             : /**</span>
 <span id="L299"><span class="lineNum">     299</span>                 :             :  * @brief Select which DS18B20 device to measure by its ROM address</span>
@@ -387,40 +387,40 @@
 <span id="L315"><span class="lineNum">     315</span>                 :             :  *       ds18b20_complete() in single-device mode, or between rounds) to switch</span>
 <span id="L316"><span class="lineNum">     316</span>                 :             :  *       addressing.</span>
 <span id="L317"><span class="lineNum">     317</span>                 :             :  */</span>
-<span id="L318"><span class="lineNum">     318</span>                 :<span class="tlaGNC">        1369 : void ds18b20_select(const uint8_t* rom) {</span></span>
+<span id="L318"><span class="lineNum">     318</span>                 :<span class="tlaGNC">        1332 : void ds18b20_select(const uint8_t* rom) {</span></span>
 <span id="L319"><span class="lineNum">     319</span>                 :             :     /* Select is accepted only when no bus transaction is in flight, i.e. at</span>
 <span id="L320"><span class="lineNum">     320</span>                 :             :      * driver IDLE. The per-device scan callback runs at DS18B20_ST_DECODE</span>
 <span id="L321"><span class="lineNum">     321</span>                 :             :      * mid-round: a select() there is rejected so it cannot interrupt the</span>
 <span id="L322"><span class="lineNum">     322</span>                 :             :      * in-progress scan. To leave scan mode, call select() between measurement</span>
 <span id="L323"><span class="lineNum">     323</span>                 :             :      * rounds (at IDLE) or from the single-device ds18b20_complete() callback</span>
 <span id="L324"><span class="lineNum">     324</span>                 :             :      * (which runs at IDLE). */</span>
-<span id="L325"><span class="lineNum">     325</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1295 times"> + </span>]:<span class="tlaGNC">        1369 :     if (ctx.current_state != DS18B20_ST_IDLE) {</span></span>
+<span id="L325"><span class="lineNum">     325</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1258 times"> + </span>]:<span class="tlaGNC">        1332 :     if (ctx.current_state != DS18B20_ST_IDLE) {</span></span>
 <span id="L326"><span class="lineNum">     326</span>                 :<span class="tlaGNC">          74 :         return;</span></span>
 <span id="L327"><span class="lineNum">     327</span>                 :             :     }</span>
-<span id="L328"><span class="lineNum">     328</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1258 times"> + </span>]:<span class="tlaGNC">        1295 :     if ((txn_ctx.flags &amp; DS18B20_TXN_FLAG_FINISHED) == 0u) {</span></span>
+<span id="L328"><span class="lineNum">     328</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1221 times"> + </span>]:<span class="tlaGNC">        1258 :     if ((txn_ctx.flags &amp; DS18B20_TXN_FLAG_FINISHED) == 0u) {</span></span>
 <span id="L329"><span class="lineNum">     329</span>                 :             :         // A command transaction is running - reject to keep its addressing.</span>
 <span id="L330"><span class="lineNum">     330</span>                 :<span class="tlaGNC">          37 :         return;</span></span>
 <span id="L331"><span class="lineNum">     331</span>                 :             :     }</span>
-<span id="L332"><span class="lineNum">     332</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1221 times"> + </span>]:<span class="tlaGNC">        1258 :     if ((res_ctx.flags &amp; DS18B20_RES_FLAG_FINISHED) == 0u) {</span></span>
+<span id="L332"><span class="lineNum">     332</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1184 times"> + </span>]:<span class="tlaGNC">        1221 :     if ((res_ctx.flags &amp; DS18B20_RES_FLAG_FINISHED) == 0u) {</span></span>
 <span id="L333"><span class="lineNum">     333</span>                 :             :         // A resolution change is running - reject to keep its addressing.</span>
 <span id="L334"><span class="lineNum">     334</span>                 :<span class="tlaGNC">          37 :         return;</span></span>
 <span id="L335"><span class="lineNum">     335</span>                 :             :     }</span>
-<span id="L336"><span class="lineNum">     336</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1184 times"> + </span>]:<span class="tlaGNC">        1221 :     if (onewire_search_active()) {</span></span>
+<span id="L336"><span class="lineNum">     336</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1147 times"> + </span>]:<span class="tlaGNC">        1184 :     if (onewire_search_active()) {</span></span>
 <span id="L337"><span class="lineNum">     337</span>                 :             :         // The device search owns the timer - reject to keep its addressing.</span>
 <span id="L338"><span class="lineNum">     338</span>                 :<span class="tlaGNC">          37 :         return;</span></span>
 <span id="L339"><span class="lineNum">     339</span>                 :             :     }</span>
 <span id="L340"><span class="lineNum">     340</span>                 :             :     // Explicit single-device addressing: leave simultaneous-conversion mode.</span>
-<span id="L341"><span class="lineNum">     341</span>                 :<span class="tlaGNC">        1184 :     ctx.flags &amp;= (uint8_t)~DS18B20_FLAG_SCAN_MODE;</span></span>
-<span id="L342"><span class="lineNum">     342</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1110 times"> + </span>]:<span class="tlaGNC">        1184 :     if (rom == 0) {</span></span>
+<span id="L341"><span class="lineNum">     341</span>                 :<span class="tlaGNC">        1147 :     ctx.flags &amp;= (uint8_t)~DS18B20_FLAG_SCAN_MODE;</span></span>
+<span id="L342"><span class="lineNum">     342</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1073 times"> + </span>]:<span class="tlaGNC">        1147 :     if (rom == 0) {</span></span>
 <span id="L343"><span class="lineNum">     343</span>                 :<span class="tlaGNC">          74 :         ctx.flags &amp;= (uint8_t)~DS18B20_FLAG_ADDRESS_MODE;</span></span>
 <span id="L344"><span class="lineNum">     344</span>                 :<span class="tlaGNC">          74 :         return;</span></span>
 <span id="L345"><span class="lineNum">     345</span>                 :             :     }</span>
-<span id="L346"><span class="lineNum">     346</span>         [<span class="tlaGBC" title="Branch 0 was taken 8880 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1110 times"> + </span>]:<span class="tlaGNC">        9990 :     for (uint8_t i = 0; i &lt; DS18B20_ROM_BYTES; i++) {</span></span>
-<span id="L347"><span class="lineNum">     347</span>                 :<span class="tlaGNC">        8880 :         ctx.selected_rom[i] = rom[i];</span></span>
+<span id="L346"><span class="lineNum">     346</span>         [<span class="tlaGBC" title="Branch 0 was taken 8584 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1073 times"> + </span>]:<span class="tlaGNC">        9657 :     for (uint8_t i = 0; i &lt; DS18B20_ROM_BYTES; i++) {</span></span>
+<span id="L347"><span class="lineNum">     347</span>                 :<span class="tlaGNC">        8584 :         ctx.selected_rom[i] = rom[i];</span></span>
 <span id="L348"><span class="lineNum">     348</span>                 :             :     }</span>
 <span id="L349"><span class="lineNum">     349</span>                 :             :     /* The Match ROM table itself is rebuilt from selected_rom on every</span>
 <span id="L350"><span class="lineNum">     350</span>                 :             :      * addressed operation (build_addr_cmd), so select only stores the ROM. */</span>
-<span id="L351"><span class="lineNum">     351</span>                 :<span class="tlaGNC">        1110 :     ctx.flags |= DS18B20_FLAG_ADDRESS_MODE;</span></span>
+<span id="L351"><span class="lineNum">     351</span>                 :<span class="tlaGNC">        1073 :     ctx.flags |= DS18B20_FLAG_ADDRESS_MODE;</span></span>
 <span id="L352"><span class="lineNum">     352</span>                 :             : }</span>
 <span id="L353"><span class="lineNum">     353</span>                 :             : </span>
 <span id="L354"><span class="lineNum">     354</span>                 :             : /**</span>

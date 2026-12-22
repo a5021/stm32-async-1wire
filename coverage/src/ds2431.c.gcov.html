@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Test Date:</td>
-            <td class="headerValue">2026-12-18 04:20:26</td>
+            <td class="headerValue">2026-12-22 04:00:59</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntryHi">100.0&nbsp;%</td>
@@ -49,9 +49,9 @@
             <td></td>
             <td></td>
             <td class="headerItem">Branches:</td>
-            <td class="headerCovTableEntryHi">90.9&nbsp;%</td>
+            <td class="headerCovTableEntryHi">92.4&nbsp;%</td>
             <td class="headerCovTableEntry">66</td>
-            <td class="headerCovTableEntry">60</td>
+            <td class="headerCovTableEntry">61</td>
           </tr>
                   <tr><td><img src="../glass.png" width=3 height=3 alt=""></td></tr>
                 </table>
@@ -128,21 +128,21 @@
 <span id="L57"><span class="lineNum">      57</span>                 :             :  *          during activity it does not stop or fully reset the timer, DMA,</span>
 <span id="L58"><span class="lineNum">      58</span>                 :             :  *          low-power or DS2431 software state.</span>
 <span id="L59"><span class="lineNum">      59</span>                 :             :  */</span>
-<span id="L60"><span class="lineNum">      60</span>                 :<span class="tlaGNC">         912 : void ds2431_init(void) {</span></span>
-<span id="L61"><span class="lineNum">      61</span>                 :<span class="tlaGNC">         912 :     onewire_init();</span></span>
+<span id="L60"><span class="lineNum">      60</span>                 :<span class="tlaGNC">         936 : void ds2431_init(void) {</span></span>
+<span id="L61"><span class="lineNum">      61</span>                 :<span class="tlaGNC">         936 :     onewire_init();</span></span>
 <span id="L62"><span class="lineNum">      62</span>                 :             :     /* No operation running after init; a poll without a scheduled op must</span>
 <span id="L63"><span class="lineNum">      63</span>                 :             :      * still report &quot;finished&quot; (the FINISHED flag is set like the DS18B20</span>
 <span id="L64"><span class="lineNum">      64</span>                 :             :      * transaction engine does). External power is the default wiring</span>
 <span id="L65"><span class="lineNum">      65</span>                 :             :      * assumption; parasite-powered setups opt in via ds2431_set_parasite().</span>
 <span id="L66"><span class="lineNum">      66</span>                 :             :      * The flag byte starts clear (address/parasite/ok/finished/pending/echo</span>
 <span id="L67"><span class="lineNum">      67</span>                 :             :      * all zero) before FINISHED is raised. */</span>
-<span id="L68"><span class="lineNum">      68</span>                 :<span class="tlaGNC">         912 :     ctx.flags = DS2431_FLAG_FINISHED;</span></span>
-<span id="L69"><span class="lineNum">      69</span>                 :<span class="tlaGNC">         912 :     ctx.phase = DS2431_PH_IDLE;</span></span>
-<span id="L70"><span class="lineNum">      70</span>                 :<span class="tlaGNC">         912 :     ctx.command = 0;</span></span>
-<span id="L71"><span class="lineNum">      71</span>                 :<span class="tlaGNC">         912 :     ctx.len = 0;</span></span>
-<span id="L72"><span class="lineNum">      72</span>                 :<span class="tlaGNC">         912 :     ctx.plen = 0;</span></span>
-<span id="L73"><span class="lineNum">      73</span>                 :<span class="tlaGNC">         912 :     ctx.es = 0;</span></span>
-<span id="L74"><span class="lineNum">      74</span>                 :<span class="tlaGNC">         912 : }</span></span>
+<span id="L68"><span class="lineNum">      68</span>                 :<span class="tlaGNC">         936 :     ctx.flags = DS2431_FLAG_FINISHED;</span></span>
+<span id="L69"><span class="lineNum">      69</span>                 :<span class="tlaGNC">         936 :     ctx.phase = DS2431_PH_IDLE;</span></span>
+<span id="L70"><span class="lineNum">      70</span>                 :<span class="tlaGNC">         936 :     ctx.command = 0;</span></span>
+<span id="L71"><span class="lineNum">      71</span>                 :<span class="tlaGNC">         936 :     ctx.len = 0;</span></span>
+<span id="L72"><span class="lineNum">      72</span>                 :<span class="tlaGNC">         936 :     ctx.plen = 0;</span></span>
+<span id="L73"><span class="lineNum">      73</span>                 :<span class="tlaGNC">         936 :     ctx.es = 0;</span></span>
+<span id="L74"><span class="lineNum">      74</span>                 :<span class="tlaGNC">         936 : }</span></span>
 <span id="L75"><span class="lineNum">      75</span>                 :             : </span>
 <span id="L76"><span class="lineNum">      76</span>                 :             : /**</span>
 <span id="L77"><span class="lineNum">      77</span>                 :             :  * @brief Select which DS2431 device to address by its ROM address</span>
@@ -154,25 +154,25 @@
 <span id="L83"><span class="lineNum">      83</span>                 :             :  *       device), so a select() must not be interleaved into a running</span>
 <span id="L84"><span class="lineNum">      84</span>                 :             :  *       write_scratchpad -&gt; read_scratchpad -&gt; copy_scratchpad cycle.</span>
 <span id="L85"><span class="lineNum">      85</span>                 :             :  */</span>
-<span id="L86"><span class="lineNum">      86</span>                 :<span class="tlaGNC">         144 : void ds2431_select(const uint8_t* rom) {</span></span>
-<span id="L87"><span class="lineNum">      87</span>   [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 120 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 24 times"> + </span><span class="tlaUNC" title="Branch 3 was not taken"> - </span>]:<span class="tlaGNC">         144 :     if (ctx.phase != DS2431_PH_IDLE &amp;&amp; ctx.phase != DS2431_PH_DONE) {</span></span>
+<span id="L86"><span class="lineNum">      86</span>                 :<span class="tlaGNC">         192 : void ds2431_select(const uint8_t* rom) {</span></span>
+<span id="L87"><span class="lineNum">      87</span>   [<span class="tlaGBC" title="Branch 0 was taken 72 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 120 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 48 times"> + </span>]:<span class="tlaGNC">         192 :     if (ctx.phase != DS2431_PH_IDLE &amp;&amp; ctx.phase != DS2431_PH_DONE) {</span></span>
 <span id="L88"><span class="lineNum">      88</span>                 :<span class="tlaGNC">          24 :         return;</span></span>
 <span id="L89"><span class="lineNum">      89</span>                 :             :     }</span>
-<span id="L90"><span class="lineNum">      90</span>         [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 96 times"> + </span>]:<span class="tlaGNC">         120 :     if (onewire_search_active()) {</span></span>
+<span id="L90"><span class="lineNum">      90</span>         [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 144 times"> + </span>]:<span class="tlaGNC">         168 :     if (onewire_search_active()) {</span></span>
 <span id="L91"><span class="lineNum">      91</span>                 :             :         // The device search owns the timer - reject to keep its addressing.</span>
 <span id="L92"><span class="lineNum">      92</span>                 :<span class="tlaGNC">          24 :         return;</span></span>
 <span id="L93"><span class="lineNum">      93</span>                 :             :     }</span>
-<span id="L94"><span class="lineNum">      94</span>         [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 72 times"> + </span>]:<span class="tlaGNC">          96 :     if (rom == 0) {</span></span>
-<span id="L95"><span class="lineNum">      95</span>                 :<span class="tlaGNC">          24 :         ctx.flags &amp;= (uint8_t)~(DS2431_FLAG_ADDRESS_MODE | DS2431_FLAG_PENDING);</span></span>
-<span id="L96"><span class="lineNum">      96</span>                 :<span class="tlaGNC">          24 :         return;</span></span>
+<span id="L94"><span class="lineNum">      94</span>         [<span class="tlaGBC" title="Branch 0 was taken 48 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 96 times"> + </span>]:<span class="tlaGNC">         144 :     if (rom == 0) {</span></span>
+<span id="L95"><span class="lineNum">      95</span>                 :<span class="tlaGNC">          48 :         ctx.flags &amp;= (uint8_t)~(DS2431_FLAG_ADDRESS_MODE | DS2431_FLAG_PENDING);</span></span>
+<span id="L96"><span class="lineNum">      96</span>                 :<span class="tlaGNC">          48 :         return;</span></span>
 <span id="L97"><span class="lineNum">      97</span>                 :             :     }</span>
-<span id="L98"><span class="lineNum">      98</span>         [<span class="tlaGBC" title="Branch 0 was taken 576 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 72 times"> + </span>]:<span class="tlaGNC">         648 :     for (uint8_t i = 0; i &lt; DS2431_ROM_BYTES; i++) {</span></span>
-<span id="L99"><span class="lineNum">      99</span>                 :<span class="tlaGNC">         576 :         ctx.selected_rom[i] = rom[i];</span></span>
+<span id="L98"><span class="lineNum">      98</span>         [<span class="tlaGBC" title="Branch 0 was taken 768 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 96 times"> + </span>]:<span class="tlaGNC">         864 :     for (uint8_t i = 0; i &lt; DS2431_ROM_BYTES; i++) {</span></span>
+<span id="L99"><span class="lineNum">      99</span>                 :<span class="tlaGNC">         768 :         ctx.selected_rom[i] = rom[i];</span></span>
 <span id="L100"><span class="lineNum">     100</span>                 :             :     }</span>
 <span id="L101"><span class="lineNum">     101</span>                 :             :     /* The Match ROM table itself is rebuilt from selected_rom on every</span>
 <span id="L102"><span class="lineNum">     102</span>                 :             :      * operation (ds2431_build), so select only stores the ROM. */</span>
-<span id="L103"><span class="lineNum">     103</span>                 :<span class="tlaGNC">          72 :     ctx.flags |= DS2431_FLAG_ADDRESS_MODE;</span></span>
-<span id="L104"><span class="lineNum">     104</span>                 :<span class="tlaGNC">          72 :     ctx.flags &amp;= (uint8_t)~DS2431_FLAG_PENDING;</span></span>
+<span id="L103"><span class="lineNum">     103</span>                 :<span class="tlaGNC">          96 :     ctx.flags |= DS2431_FLAG_ADDRESS_MODE;</span></span>
+<span id="L104"><span class="lineNum">     104</span>                 :<span class="tlaGNC">          96 :     ctx.flags &amp;= (uint8_t)~DS2431_FLAG_PENDING;</span></span>
 <span id="L105"><span class="lineNum">     105</span>                 :             : }</span>
 <span id="L106"><span class="lineNum">     106</span>                 :             : </span>
 <span id="L107"><span class="lineNum">     107</span>                 :             : /**</span>
@@ -237,38 +237,38 @@
 <span id="L165"><span class="lineNum">     165</span>                 :             :  *         the driver is busy / a search owns the timer)</span>
 <span id="L166"><span class="lineNum">     166</span>                 :             :  * @note A misaligned addr is rejected: the EEPROM programs in 8-byte blocks.</span>
 <span id="L167"><span class="lineNum">     167</span>                 :             :  */</span>
-<span id="L168"><span class="lineNum">     168</span>                 :<span class="tlaGNC">         672 : uint8_t ds2431_write_scratchpad(uint16_t addr, const uint8_t* data, uint8_t len) {</span></span>
-<span id="L169"><span class="lineNum">     169</span>         [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 648 times"> + </span>]:<span class="tlaGNC">         672 :     if (data == 0) {</span></span>
+<span id="L168"><span class="lineNum">     168</span>                 :<span class="tlaGNC">         720 : uint8_t ds2431_write_scratchpad(uint16_t addr, const uint8_t* data, uint8_t len) {</span></span>
+<span id="L169"><span class="lineNum">     169</span>         [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 696 times"> + </span>]:<span class="tlaGNC">         720 :     if (data == 0) {</span></span>
 <span id="L170"><span class="lineNum">     170</span>                 :<span class="tlaGNC">          24 :         return 0;</span></span>
 <span id="L171"><span class="lineNum">     171</span>                 :             :     }</span>
-<span id="L172"><span class="lineNum">     172</span>   [<span class="tlaGBC" title="Branch 0 was taken 624 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 576 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 48 times"> + </span> :<span class="tlaGNC">         648 :     if (len &lt; 1u || len &gt; DS2431_SCRATCH_SIZE || addr &gt;= DS2431_EEPROM_SIZE ||</span></span>
-<span class="lineNum">        </span>          <span class="tlaGBC" title="Branch 4 was taken 576 times"> + </span><span class="tlaUNC" title="Branch 5 was not taken"> - </span>]
-<span id="L173"><span class="lineNum">     173</span>   [<span class="tlaGBC" title="Branch 0 was taken 528 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 48 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 504 times"> + </span>]:<span class="tlaGNC">         576 :         (uint16_t)addr + len &gt; DS2431_EEPROM_SIZE || (addr &amp; 0x07u) != 0u) {</span></span>
+<span id="L172"><span class="lineNum">     172</span>   [<span class="tlaGBC" title="Branch 0 was taken 672 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 624 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 48 times"> + </span> :<span class="tlaGNC">         696 :     if (len &lt; 1u || len &gt; DS2431_SCRATCH_SIZE || addr &gt;= DS2431_EEPROM_SIZE ||</span></span>
+<span class="lineNum">        </span>          <span class="tlaGBC" title="Branch 4 was taken 624 times"> + </span><span class="tlaUNC" title="Branch 5 was not taken"> - </span>]
+<span id="L173"><span class="lineNum">     173</span>   [<span class="tlaGBC" title="Branch 0 was taken 576 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 48 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 552 times"> + </span>]:<span class="tlaGNC">         624 :         (uint16_t)addr + len &gt; DS2431_EEPROM_SIZE || (addr &amp; 0x07u) != 0u) {</span></span>
 <span id="L174"><span class="lineNum">     174</span>                 :<span class="tlaGNC">         144 :         return 0;</span></span>
 <span id="L175"><span class="lineNum">     175</span>                 :             :     }</span>
-<span id="L176"><span class="lineNum">     176</span>         [<span class="tlaGBC" title="Branch 0 was taken 144 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 360 times"> + </span>]:<span class="tlaGNC">         504 :     if (!ds2431_can_start(&amp;ctx)) {</span></span>
+<span id="L176"><span class="lineNum">     176</span>         [<span class="tlaGBC" title="Branch 0 was taken 144 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 408 times"> + </span>]:<span class="tlaGNC">         552 :     if (!ds2431_can_start(&amp;ctx)) {</span></span>
 <span id="L177"><span class="lineNum">     177</span>                 :<span class="tlaGNC">         144 :         return 0;</span></span>
 <span id="L178"><span class="lineNum">     178</span>                 :             :     }</span>
-<span id="L179"><span class="lineNum">     179</span>                 :<span class="tlaGNC">         360 :     ctx.addr_lo = (uint8_t)(addr &amp; 0xffu);</span></span>
-<span id="L180"><span class="lineNum">     180</span>                 :<span class="tlaGNC">         360 :     ctx.addr_hi = (uint8_t)(addr &gt;&gt; 8);</span></span>
+<span id="L179"><span class="lineNum">     179</span>                 :<span class="tlaGNC">         408 :     ctx.addr_lo = (uint8_t)(addr &amp; 0xffu);</span></span>
+<span id="L180"><span class="lineNum">     180</span>                 :<span class="tlaGNC">         408 :     ctx.addr_hi = (uint8_t)(addr &gt;&gt; 8);</span></span>
 <span id="L181"><span class="lineNum">     181</span>                 :             :     /* ES = last byte index of the block touched by the write, in the 8-byte</span>
 <span id="L182"><span class="lineNum">     182</span>                 :             :      * scratchpad window: the device echoes it in Read Scratchpad and requires</span>
 <span id="L183"><span class="lineNum">     183</span>                 :             :      * it in Copy Scratchpad. */</span>
-<span id="L184"><span class="lineNum">     184</span>                 :<span class="tlaGNC">         360 :     ctx.es = (uint8_t)((addr + len - 1u) &amp; 0x07u);</span></span>
-<span id="L185"><span class="lineNum">     185</span>                 :<span class="tlaGNC">         360 :     ctx.len = 0; // no read phase</span></span>
-<span id="L186"><span class="lineNum">     186</span>                 :<span class="tlaGNC">         360 :     ctx.plen = len;</span></span>
-<span id="L187"><span class="lineNum">     187</span>         [<span class="tlaGBC" title="Branch 0 was taken 2520 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 360 times"> + </span>]:<span class="tlaGNC">        2880 :     for (uint8_t i = 0; i &lt; len; i++) {</span></span>
-<span id="L188"><span class="lineNum">     188</span>                 :<span class="tlaGNC">        2520 :         ctx.payload[i] = data[i];</span></span>
+<span id="L184"><span class="lineNum">     184</span>                 :<span class="tlaGNC">         408 :     ctx.es = (uint8_t)((addr + len - 1u) &amp; 0x07u);</span></span>
+<span id="L185"><span class="lineNum">     185</span>                 :<span class="tlaGNC">         408 :     ctx.len = 0; // no read phase</span></span>
+<span id="L186"><span class="lineNum">     186</span>                 :<span class="tlaGNC">         408 :     ctx.plen = len;</span></span>
+<span id="L187"><span class="lineNum">     187</span>         [<span class="tlaGBC" title="Branch 0 was taken 2904 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 408 times"> + </span>]:<span class="tlaGNC">        3312 :     for (uint8_t i = 0; i &lt; len; i++) {</span></span>
+<span id="L188"><span class="lineNum">     188</span>                 :<span class="tlaGNC">        2904 :         ctx.payload[i] = data[i];</span></span>
 <span id="L189"><span class="lineNum">     189</span>                 :             :     }</span>
-<span id="L190"><span class="lineNum">     190</span>                 :<span class="tlaGNC">         360 :     ctx.flags |= DS2431_FLAG_PENDING;</span></span>
-<span id="L191"><span class="lineNum">     191</span>                 :<span class="tlaGNC">         360 :     return ds2431_start(&amp;ctx, DS2431_WRITE_SCRATCHPAD, 0, 0);</span></span>
+<span id="L190"><span class="lineNum">     190</span>                 :<span class="tlaGNC">         408 :     ctx.flags |= DS2431_FLAG_PENDING;</span></span>
+<span id="L191"><span class="lineNum">     191</span>                 :<span class="tlaGNC">         408 :     return ds2431_start(&amp;ctx, DS2431_WRITE_SCRATCHPAD, 0, 0);</span></span>
 <span id="L192"><span class="lineNum">     192</span>                 :             : }</span>
 <span id="L193"><span class="lineNum">     193</span>                 :             : </span>
 <span id="L194"><span class="lineNum">     194</span>                 :             : /**</span>
 <span id="L195"><span class="lineNum">     195</span>                 :             :  * @brief Advance the non-blocking Write Scratchpad operation</span>
 <span id="L196"><span class="lineNum">     196</span>                 :             :  * @return 1 when finished (successfully or aborted), 0 while running</span>
 <span id="L197"><span class="lineNum">     197</span>                 :             :  */</span>
-<span id="L198"><span class="lineNum">     198</span>                 :<span class="tlaGNC">        1488 : uint8_t ds2431_write_scratchpad_poll(void) { return ds2431_poll(&amp;ctx); }</span></span>
+<span id="L198"><span class="lineNum">     198</span>                 :<span class="tlaGNC">        1680 : uint8_t ds2431_write_scratchpad_poll(void) { return ds2431_poll(&amp;ctx); }</span></span>
 <span id="L199"><span class="lineNum">     199</span>                 :             : </span>
 <span id="L200"><span class="lineNum">     200</span>                 :             : /**</span>
 <span id="L201"><span class="lineNum">     201</span>                 :             :  * @brief Read the scratchpad frame (TA1, TA2, ES, data..8)</span>
@@ -326,9 +326,9 @@
 <span id="L253"><span class="lineNum">     253</span>                 :             :  *         rejected (no pending Write Scratchpad, or an operation is already in</span>
 <span id="L254"><span class="lineNum">     254</span>                 :             :  *         flight / a search is running)</span>
 <span id="L255"><span class="lineNum">     255</span>                 :             :  */</span>
-<span id="L256"><span class="lineNum">     256</span>                 :<span class="tlaGNC">         288 : uint8_t ds2431_copy_scratchpad(void) {</span></span>
-<span id="L257"><span class="lineNum">     257</span>         [<span class="tlaGBC" title="Branch 0 was taken 24 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 264 times"> + </span>]:<span class="tlaGNC">         288 :     if ((ctx.flags &amp; DS2431_FLAG_PENDING) == 0u) {</span></span>
-<span id="L258"><span class="lineNum">     258</span>                 :<span class="tlaGNC">          24 :         return 0;</span></span>
+<span id="L256"><span class="lineNum">     256</span>                 :<span class="tlaGNC">         336 : uint8_t ds2431_copy_scratchpad(void) {</span></span>
+<span id="L257"><span class="lineNum">     257</span>         [<span class="tlaGBC" title="Branch 0 was taken 72 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 264 times"> + </span>]:<span class="tlaGNC">         336 :     if ((ctx.flags &amp; DS2431_FLAG_PENDING) == 0u) {</span></span>
+<span id="L258"><span class="lineNum">     258</span>                 :<span class="tlaGNC">          72 :         return 0;</span></span>
 <span id="L259"><span class="lineNum">     259</span>                 :             :     }</span>
 <span id="L260"><span class="lineNum">     260</span>         [<span class="tlaGBC" title="Branch 0 was taken 120 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 144 times"> + </span>]:<span class="tlaGNC">         264 :     if (!ds2431_can_start(&amp;ctx)) {</span></span>
 <span id="L261"><span class="lineNum">     261</span>                 :<span class="tlaGNC">         120 :         return 0;</span></span>
@@ -372,7 +372,7 @@
 <span id="L299"><span class="lineNum">     299</span>                 :             :  *         the device's completion pattern), 0 when it aborted or nothing ran</span>
 <span id="L300"><span class="lineNum">     300</span>                 :             :  *         yet</span>
 <span id="L301"><span class="lineNum">     301</span>                 :             :  */</span>
-<span id="L302"><span class="lineNum">     302</span>                 :<span class="tlaGNC">         936 : uint8_t ds2431_last_command_ok(void) { return (uint8_t)((ctx.flags &amp; DS2431_FLAG_OK) != 0u); }</span></span>
+<span id="L302"><span class="lineNum">     302</span>                 :<span class="tlaGNC">         960 : uint8_t ds2431_last_command_ok(void) { return (uint8_t)((ctx.flags &amp; DS2431_FLAG_OK) != 0u); }</span></span>
 <span id="L303"><span class="lineNum">     303</span>                 :             : </span>
 <span id="L304"><span class="lineNum">     304</span>                 :             : /**</span>
 <span id="L305"><span class="lineNum">     305</span>                 :             :  * @}</span>
