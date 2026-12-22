@@ -461,6 +461,29 @@ void test_select_null_returns_to_skip_rom(void) {
     drive(ds2431_read_memory_poll);
 }
 
+void test_select_clears_pending_write_state(void) {
+    const uint8_t rom[DS2431_ROM_BYTES] = {0x2D, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
+    const uint8_t data[DS2431_SCRATCH_SIZE] = {1, 2, 3, 4, 5, 6, 7, 8};
+
+    hw_set_capture_source(de_capture_present);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_write_scratchpad(0x40, data, DS2431_SCRATCH_SIZE));
+    drive(ds2431_write_scratchpad_poll);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_last_command_ok());
+
+    /* Addressing another device clears the latched TA/ES: Copy is refused. */
+    ds2431_select(rom);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_copy_scratchpad());
+    TEST_ASSERT_EQUAL_UINT8(0, mock_tim1.CR1 & TIM_CR1_CEN);
+
+    /* Returning to broadcast addressing clears it too. */
+    hw_set_capture_source(de_capture_present);
+    TEST_ASSERT_EQUAL_UINT8(1, ds2431_write_scratchpad(0x40, data, DS2431_SCRATCH_SIZE));
+    drive(ds2431_write_scratchpad_poll);
+    ds2431_select(0);
+    TEST_ASSERT_EQUAL_UINT8(0, ds2431_copy_scratchpad());
+    TEST_ASSERT_EQUAL_UINT8(0, mock_tim1.CR1 & TIM_CR1_CEN);
+}
+
 void test_write_scratchpad_rejected_while_busy(void) {
     const uint8_t data[DS2431_SCRATCH_SIZE] = {1, 2, 3, 4, 5, 6, 7, 8};
     uint8_t buf[1] = {0};
@@ -937,6 +960,7 @@ void run_test_ds2431(void) {
     TEST_RUN(test_select_rejected_while_operation_running);
     TEST_RUN(test_select_rejected_during_search);
     TEST_RUN(test_select_null_returns_to_skip_rom);
+    TEST_RUN(test_select_clears_pending_write_state);
     TEST_RUN(test_write_scratchpad_rejected_while_busy);
     TEST_RUN(test_launch_rejected_while_busy_preserves_context);
     TEST_RUN(test_launch_rejected_during_search_preserves_context);

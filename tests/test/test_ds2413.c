@@ -126,6 +126,7 @@ void test_ds2413_init_state(void) {
     TEST_ASSERT_EQUAL_UINT8(0, ds2413_last_command_ok());
     TEST_ASSERT_EQUAL_UINT8(0, ds2413_last_pio());
     TEST_ASSERT_EQUAL_UINT8(0, ds2413_last_latches());
+    TEST_ASSERT_EQUAL_UINT8(0, ds2413_last_reply());
 }
 
 /*-------------------------------------------------------------
@@ -146,6 +147,7 @@ void test_read_pio_skip_rom(void) {
     TEST_ASSERT_EQUAL_UINT8(DS2413_PIOA, out);
     TEST_ASSERT_EQUAL_UINT8(DS2413_PIOA, ds2413_last_pio());
     TEST_ASSERT_EQUAL_UINT8(0, ds2413_last_latches());
+    TEST_ASSERT_EQUAL_UINT8(0xE1, ds2413_last_reply());
     TEST_ASSERT_TRUE(ds2413_last_command_ok());
 }
 
@@ -196,6 +198,7 @@ void test_read_pio_no_response(void) {
     TEST_ASSERT_EQUAL_UINT8(0x5A, out);
     TEST_ASSERT_FALSE(ds2413_last_command_ok());
     TEST_ASSERT_EQUAL_UINT8(0, ds2413_last_pio());
+    TEST_ASSERT_EQUAL_UINT8(DS2413_NO_RESPONSE, ds2413_last_reply());
 }
 
 void test_read_pio_bad_complement(void) {
@@ -208,6 +211,7 @@ void test_read_pio_bad_complement(void) {
 
     TEST_ASSERT_EQUAL_UINT8(0, out);
     TEST_ASSERT_FALSE(ds2413_last_command_ok());
+    TEST_ASSERT_EQUAL_UINT8(0x12, ds2413_last_reply());
 }
 
 void test_read_pio_requires_destination(void) {
@@ -228,6 +232,7 @@ void test_write_pio_skip_rom(void) {
     assert_cmd_bytes(k_cmd, sizeof(k_cmd));
     drive(ds2413_write_pio_poll);
 
+    TEST_ASSERT_EQUAL_UINT8(DS2413_ACK, ds2413_last_reply());
     TEST_ASSERT_TRUE(ds2413_last_command_ok());
 }
 
@@ -270,6 +275,7 @@ void test_write_pio_rejected_ack(void) {
     drive(ds2413_write_pio_poll);
 
     TEST_ASSERT_FALSE(ds2413_last_command_ok());
+    TEST_ASSERT_EQUAL_UINT8(DS2413_NO_RESPONSE, ds2413_last_reply());
 }
 
 /*-------------------------------------------------------------
@@ -296,6 +302,21 @@ void test_busy_guard_rejects_second_start(void) {
     TEST_ASSERT_TRUE(ds2413_read_pio(&out));
     TEST_ASSERT_FALSE(ds2413_write_pio(DS2413_PIOA));
     TEST_ASSERT_FALSE(ds2413_read_pio(&out));
+    drive(ds2413_read_pio_poll);
+    TEST_ASSERT_TRUE(ds2413_last_command_ok());
+}
+
+void test_select_null_returns_to_skip_rom(void) {
+    uint8_t out = 0;
+    static const uint8_t k_cmd[] = {0xCC, 0xF5};
+    set_read_byte(0xE1);
+    hw_set_capture_source(de_capture_present);
+
+    ds2413_select(k_rom);
+    ds2413_select(0); /* back to broadcast */
+    TEST_ASSERT_TRUE(ds2413_read_pio(&out));
+    drive_ops(ds2413_read_pio_poll, 3);
+    assert_cmd_bytes(k_cmd, sizeof(k_cmd));
     drive(ds2413_read_pio_poll);
     TEST_ASSERT_TRUE(ds2413_last_command_ok());
 }
@@ -331,5 +352,6 @@ void run_test_ds2413(void) {
     TEST_RUN(test_write_pio_rejected_ack);
     TEST_RUN(test_read_pio_presence_abort);
     TEST_RUN(test_busy_guard_rejects_second_start);
+    TEST_RUN(test_select_null_returns_to_skip_rom);
     TEST_RUN(test_select_ignored_while_busy);
 }
