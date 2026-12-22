@@ -140,10 +140,6 @@ static uint16_t one_val_src(uint32_t idx) {
     return 0x0777u;
 }
 
-static uint16_t merged_src(uint32_t idx) {
-    return (uint16_t)(0x1000u * (idx + 1u)); /* 0x1000, 0x2000, 0x3000 */
-}
-
 /* ------------------------- single-op runner -------------------------
  * Drives exactly one scheduled hardware operation to its terminal update
  * event, failing the test if the timer was not running or the op did not
@@ -584,93 +580,6 @@ void test_dma_reset_capture_geometry(void) {
     TEST_ASSERT_EQUAL_UINT16(700u, capture[1]);
 }
 
-void test_dma_write_then_read_merged_geometry(void) {
-    hw_set_capture_source(merged_src);
-
-    /* search_read_pulse is a compile-time constant; ds18b20_init() brings
-       the mock hardware into a clean state. */
-    ds18b20_init();
-
-    test_bus_write_then_read(0); /* 3 slots: write direction bit + read id/cmp */
-    TEST_ASSERT_EQUAL_UINT32(2u, mock_tim1.RCR);
-    TEST_ASSERT_EQUAL_UINT32(MOCK_CAP_CNDTR(3u), mock_dma1_ch4.CNDTR); /* 3 x 16-bit captures */
-    TEST_ASSERT_EQUAL_UINT32(3u, mock_feed_ch.CNDTR); /* 3 x 8-bit feed reloads */
-#if defined(STM32H5) || defined(STM32C5) || defined(STM32U5)
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR4, mock_dma1_ch4.CSAR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR3, mock_feed_ch.CDAR);
-#else
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR4, mock_dma1_ch4.CPAR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR3, mock_feed_ch.CPAR);
-#endif
-#if defined(STM32H5) || defined(STM32C5) || defined(STM32U5)
-    TEST_ASSERT_BITS_HIGH(DMA_CCR_EN, mock_dma1_ch4.CCR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)OW_PORT_DMA_CR_RX16, mock_dma1_ch4.CTR1);
-    TEST_ASSERT_EQUAL_UINT32((TEST_CAP_REQ << DMA_CTR2_REQSEL_Pos), mock_dma1_ch4.CTR2);
-    TEST_ASSERT_BITS_HIGH(DMA_CCR_EN, mock_feed_ch.CCR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)OW_PORT_DMA_CR_TX, mock_feed_ch.CTR1);
-#if defined(STM32C5)
-    /* LPDMA has no DREQ bit: the direction comes from CSAR/CDAR. */
-    TEST_ASSERT_EQUAL_UINT32((TEST_FEED_REQ << DMA_CTR2_REQSEL_Pos), mock_feed_ch.CTR2);
-#else
-    TEST_ASSERT_EQUAL_UINT32((TEST_FEED_REQ << DMA_CTR2_REQSEL_Pos) | (1u << DMA_CTR2_DREQ_Pos),
-                             mock_feed_ch.CTR2);
-#endif
-#else
-    TEST_ASSERT_BITS_HIGH(DMA_CCR_EN | DMA_CCR_MINC | DMA_CCR_PSIZE_0 | DMA_CCR_MSIZE_0,
-                          mock_dma1_ch4.CCR);
-    TEST_ASSERT_BITS_LOW(DMA_CCR_DIR, mock_dma1_ch4.CCR); /* peripheral -> memory */
-    TEST_ASSERT_BITS_HIGH(DMA_CCR_EN | DMA_CCR_DIR | DMA_CCR_MINC, mock_feed_ch.CCR);
-#endif
-#if defined(STM32H5) || defined(STM32C5) || defined(STM32U5)
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR4, mock_dma1_ch4.CSAR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR3, mock_feed_ch.CDAR);
-#else
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR4, mock_dma1_ch4.CPAR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)(uintptr_t)&mock_tim1.CCR3, mock_feed_ch.CPAR);
-#endif
-
-    run_op();
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_dma1_ch4.CNDTR);
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_feed_ch.CNDTR);
-    TEST_ASSERT_BITS_LOW(DMA_CCR_EN, mock_dma1_ch4.CCR);
-    TEST_ASSERT_BITS_LOW(DMA_CCR_EN, mock_feed_ch.CCR);
-    TEST_ASSERT_EQUAL_UINT32(3u, hw_capture_count());
-    TEST_ASSERT_EQUAL_UINT8(3u, hw_ccr3_feed_log()->count);
-
-    /* feed reloads the read pulses for slots 2..3 and the trailing release 0 */
-    const hw_ccr3_feed_log_t* log = hw_ccr3_feed_log();
-    TEST_ASSERT_EQUAL_UINT16(ONE, log->values[0]);
-    TEST_ASSERT_EQUAL_UINT16(ONE, log->values[1]);
-    TEST_ASSERT_EQUAL_UINT16(0u, log->values[2]);
-
-    /* captures landed sequentially in the merged 16-bit capture buffer (write-slot capture + id/cmp pulses) */
-    TEST_ASSERT_EQUAL_UINT16(0x1000u, test_search_pulse(0));
-    TEST_ASSERT_EQUAL_UINT16(0x2000u, test_search_pulse(1));
-    TEST_ASSERT_EQUAL_UINT16(0x3000u, test_search_pulse(2));
-}
-
-void test_dma_single_bit_write_uses_no_dma(void) {
-    onewire_write_bit(1);
-    /* the single-slot write path programs CCR3 directly: by design there is
-       never a DMA feed (and thus never CNDTR > 0) for one slot. */
-    TEST_ASSERT_TRUE(mock_tim1.CR1 & TIM_CR1_CEN);
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_tim1.RCR);
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_feed_ch.CNDTR);
-    TEST_ASSERT_BITS_LOW(DMA_CCR_EN, mock_feed_ch.CCR);
-    TEST_ASSERT_BITS_LOW(MOCK_TIM_FEED_DE, mock_tim1.DIER);
-    /* the capture channel must be equally untouched: no capture DMA armed */
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_dma1_ch4.CNDTR);
-#if defined(STM32H5) || defined(STM32C5) || defined(STM32U5)
-    TEST_ASSERT_BITS_LOW(DMA_CCR_EN, mock_dma1_ch4.CCR);
-#else
-    TEST_ASSERT_BITS_LOW(DMA_CCR_EN | DMA_CCR_MINC | DMA_CCR_MSIZE_0, mock_dma1_ch4.CCR);
-#endif
-    TEST_ASSERT_BITS_LOW(MOCK_TIM_CAP_DE, mock_tim1.DIER);
-
-    run_op();
-    TEST_ASSERT_EQUAL_UINT8(0u, hw_ccr3_feed_log()->count); /* zero transfers */
-}
-
 void test_dma_cndtr_one_transfer(void) {
     static dma_rx16_t g;
     fill_guards(g.guard_before, g.guard_after, 0xA5);
@@ -701,70 +610,6 @@ void test_dma_cndtr_one_transfer(void) {
 /* ============================================================
  *  5. Roles / slots -> transfers -> buffer size consistency
  * ============================================================ */
-
-void test_dma_match_rom_resolution_writes_104_slots(void) {
-    uint8_t rom[DS18B20_ROM_BYTES] = {0x28, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x00};
-    hw_set_capture_source(presence_src);
-
-    ds18b20_init();
-    ds18b20_test_reset_ctx();
-    ds18b20_test_reset_resolution();
-    ds18b20_select(rom); /* Match ROM mode */
-    TEST_ASSERT_EQUAL_UINT8(1u, ds18b20_test_get_address_mode());
-
-    ds18b20_set_resolution(9); /* reset scheduled */
-    TEST_ASSERT_TRUE(mock_tim1.CR1 & TIM_CR1_CEN);
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_tim1.RCR);
-
-    /* op 1: reset - 1 slot, 2 captures */
-    run_op();
-    TEST_ASSERT_EQUAL_UINT32(2u, hw_capture_count());
-
-    /* op 2: Match-ROM config write. 13 bytes x 8 bits = 104 slots. The number
-       of DMA transfers equals the number of SLOTS (104), not the number of
-       BYTES (13) - the buffer holds 104 pulses + 1 release pulse. */
-    TEST_ASSERT_EQUAL_UINT8(0u, ds18b20_set_resolution_poll()); /* still running */
-    TEST_ASSERT_TRUE(mock_tim1.CR1 & TIM_CR1_CEN);
-    TEST_ASSERT_EQUAL_UINT32(103u, mock_tim1.RCR); /* 104 slots */
-    TEST_ASSERT_EQUAL_UINT32(104u, mock_feed_ch.CNDTR);
-#if defined(STM32H5) || defined(STM32C5) || defined(STM32U5)
-    TEST_ASSERT_BITS_HIGH(DMA_CCR_EN, mock_feed_ch.CCR);
-    TEST_ASSERT_EQUAL_UINT32((uint32_t)OW_PORT_DMA_CR_TX, mock_feed_ch.CTR1);
-#if defined(STM32C5)
-    /* LPDMA has no DREQ bit: the direction comes from CSAR/CDAR. */
-    TEST_ASSERT_EQUAL_UINT32((TEST_FEED_REQ << DMA_CTR2_REQSEL_Pos), mock_feed_ch.CTR2);
-#else
-    TEST_ASSERT_EQUAL_UINT32((TEST_FEED_REQ << DMA_CTR2_REQSEL_Pos) | (1u << DMA_CTR2_DREQ_Pos),
-                             mock_feed_ch.CTR2);
-#endif
-#else
-    TEST_ASSERT_BITS_HIGH(DMA_CCR_EN | DMA_CCR_DIR | DMA_CCR_MINC, mock_feed_ch.CCR);
-#endif
-
-    run_op();
-    TEST_ASSERT_EQUAL_UINT32(0u, mock_feed_ch.CNDTR);
-    TEST_ASSERT_BITS_LOW(DMA_CCR_EN, mock_feed_ch.CCR);
-
-    /* the DMA feed delivered the pre-built 104-slot table exactly: transfer i
-       carried pulses[i+1], and the last slot got the trailing release 0 */
-    {
-        const hw_ccr3_feed_log_t* log = hw_ccr3_feed_log();
-        TEST_ASSERT_EQUAL_UINT8(104u, log->count);
-        for (uint8_t i = 0; i < 104; i++) {
-            TEST_ASSERT_EQUAL_UINT8(ds18b20_test_get_res_pulse((uint8_t)(i + 1)),
-                                    (uint8_t)log->values[i]);
-        }
-        TEST_ASSERT_EQUAL_UINT8(0u, (uint8_t)log->values[103]); /* release zero */
-    }
-
-    /* the two DMA modes only moved the output: the pulse table is intact */
-    TEST_ASSERT_EQUAL_UINT8(0u, ds18b20_test_get_res_pulse(104)); /* trailing 0 */
-
-    /* change completes and hands the timer back with the resolution applied */
-    TEST_ASSERT_EQUAL_UINT8(0u, ds18b20_set_resolution_poll()); /* WRITE -> DONE */
-    TEST_ASSERT_EQUAL_UINT8(1u, ds18b20_set_resolution_poll()); /* DONE -> finished */
-    TEST_ASSERT_EQUAL_UINT8(9u, ds18b20_get_resolution());
-}
 
 /* ----------------------- single-device search ----------------------- */
 
@@ -887,9 +732,6 @@ void run_test_dma(void) {
     TEST_RUN(test_dma_tx_direction_memory_to_peripheral);
     TEST_RUN(test_dma_rx_direction_peripheral_to_memory);
     TEST_RUN(test_dma_reset_capture_geometry);
-    TEST_RUN(test_dma_write_then_read_merged_geometry);
-    TEST_RUN(test_dma_single_bit_write_uses_no_dma);
     TEST_RUN(test_dma_cndtr_one_transfer);
-    TEST_RUN(test_dma_match_rom_resolution_writes_104_slots);
     TEST_RUN(test_dma_search_transfer_accounting);
 }

@@ -64,12 +64,15 @@ void test_pulse_encoding_0x55_alternating(void) {
 }
 
 void test_pulse_encoding_output_length_always_8(void) {
-    ow_pulse_t out[8];
-    ds18b20_test_encode_byte_pulses(out, 0x00);
-    ds18b20_test_encode_byte_pulses(out, 0xFF);
-    ds18b20_test_encode_byte_pulses(out, 0x55);
-    ds18b20_test_encode_byte_pulses(out, 0xAA);
-    TEST_ASSERT_TRUE(1);
+    ow_pulse_t out[10];
+    for (int b = 0; b < 256; b++) {
+        out[8] = (ow_pulse_t)0x5Au;
+        out[9] = (ow_pulse_t)0xA5u;
+        ds18b20_test_encode_byte_pulses(out, (uint8_t)b);
+        /* The encoder fills exactly the 8 pulse slots and touches no tail. */
+        TEST_ASSERT_EQUAL_UINT16(0x5Au, (uint16_t)out[8]);
+        TEST_ASSERT_EQUAL_UINT16(0xA5u, (uint16_t)out[9]);
+    }
 }
 
 void test_pulse_encoding_only_valid_pulse_values(void) {

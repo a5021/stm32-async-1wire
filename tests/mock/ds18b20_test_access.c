@@ -74,7 +74,6 @@ void ds18b20_test_set_address_mode(uint8_t m) {
 }
 
 int16_t ds18b20_test_decode_temperature(void) { return decode_temperature(); }
-unsigned ds18b20_test_check_presence(void) { return onewire_present(ctx.capture, onewire_reset_captured()); }
 uint8_t ds18b20_test_check_scratchpad_crc(void) { return check_scratchpad_crc(); }
 void ds18b20_test_encode_byte_pulses(ow_pulse_t* out, uint8_t byte) { onewire_encode_byte(out, byte); }
 void ds18b20_test_build_addr_cmd(uint8_t cmd_byte) { build_addr_cmd(cmd_byte); }

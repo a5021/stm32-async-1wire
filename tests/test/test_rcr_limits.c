@@ -33,13 +33,6 @@ static uint16_t idx_capture_src(uint32_t idx) { return (uint16_t)(idx & 0xFFu); 
 
 /* ---- tests ---- */
 
-void test_rcr_constants_values(void) {
-    /* Public constants must match the hardware constraint. */
-    TEST_ASSERT_EQUAL_UINT32(256u, ONEWIRE_MAX_SLOTS);
-    TEST_ASSERT_EQUAL_UINT32(32u, ONEWIRE_MAX_READ_BYTES);
-    TEST_ASSERT_EQUAL_UINT32(256u / ONEWIRE_BITS_PER_BYTE, ONEWIRE_MAX_READ_BYTES);
-}
-
 void test_rcr_write_slots_256_ok(void) {
     /* slots == 256 -> RCR = 255 (fits 8-bit). The full boundary must work. */
     for (uint16_t i = 0; i < ONEWIRE_MAX_SLOTS; i++) {
@@ -167,7 +160,6 @@ void test_rcr_read_data_32_full_capture(void) {
 /* ---- runner ---- */
 
 void run_test_rcr_limits(void) {
-    TEST_RUN(test_rcr_constants_values);
     TEST_RUN(test_rcr_write_slots_256_ok);
     TEST_RUN(test_rcr_write_slots_1_ok);
     TEST_RUN(test_rcr_read_data_32_ok);

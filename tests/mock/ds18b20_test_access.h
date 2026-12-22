@@ -22,7 +22,6 @@ void ds18b20_test_set_address_mode(uint8_t m);
 
 /* Internal decode / encode / addressing wrappers. */
 int16_t ds18b20_test_decode_temperature(void);
-unsigned ds18b20_test_check_presence(void);
 uint8_t ds18b20_test_check_scratchpad_crc(void);
 void ds18b20_test_encode_byte_pulses(ow_pulse_t* out, uint8_t byte);
 void ds18b20_test_build_addr_cmd(uint8_t cmd_byte);
