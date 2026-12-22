@@ -349,6 +349,8 @@ jobs:
           text = open("summary.txt").read()
           m = re.search(r"lines\.+: ([\d.]+)%", text)
           pct = int(round(float(m.group(1))))
+          if pct < 95:
+              raise SystemExit(f"coverage {pct}% is below the 95% floor")
           color = "#4c1" if pct >= 90 else "#dfb317" if pct >= 75 else "#cb2431"
           svg = (
               '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="20" role="img">'
