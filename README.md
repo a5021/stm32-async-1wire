@@ -45,6 +45,7 @@ Twelve families ship today; the verified board, wiring and clock details are in
 
 ```bash
 # STM32F103xB is the default part; pick another with OW_MCU.
+# 1_basic is a single-sensor example (Skip ROM): one DS18B20 on the bus.
 make OW_MCU=STM32F030x6 APP=1_basic
 ```
 
