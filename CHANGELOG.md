@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exercises ROM commands, Search/Alarm Search, Match ROM, scratchpad
   read/write, Copy/Recall, Convert T, presence-abort and malformed slot streams
   end to end. It also flags invalid slot encodings and missing bus release.
+  See the [virtual 1-Wire slave model](docs/building.md#virtual-1-wire-slave-model)
+  section for the API, operation flow and limits.
 ### Changed
 - **DS2431 start functions share one return contract.** `ds2431_read_memory()`,
   `ds2431_read_scratchpad()` and `ds2431_copy_scratchpad()` now return `uint8_t`

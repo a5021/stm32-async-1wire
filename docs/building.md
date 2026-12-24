@@ -319,6 +319,99 @@ against H5, C5 and U5, plus the same 35 DS2431 tests) and
 sits in the 351 group, asserts off). The 14-test DS2413 suite runs in
 `make test` and its per-family wrappers, not in these opt-in builds.
 
+### Virtual 1-Wire slave model
+
+`tests/mock/hw_model.c` simulates the TIM1/DMA registers. On its own it cannot
+say whether the bytes on the bus form a valid 1-Wire transaction: tests that
+use it still hand-write capture tables per scenario. `tests/mock/ow_slave_model.c`
+adds the missing protocol layer: a stateful DS18B20 slave that decodes the
+master's slots, keeps per-device state, and answers reads. The protocol tests
+in `tests/test/test_protocol_host.c` drive the real DS18B20 driver against it.
+
+The model is test-only (it lives under `tests/mock/` and is compiled into the
+host suite; firmware builds never see it). It does not replace `hw_model`; it
+sits on top of it to validate the protocol, and still cannot prove analog
+electrical behaviour or real-device quirks.
+
+#### API
+
+| Call | Purpose |
+|------|---------|
+| `ow_slave_reset()` | Clear devices, counters, transaction log and search state. Called from `setUp()` for every host test. |
+| `ow_slave_add_device(rom)` | Add a DS18B20 with an 8-byte ROM including CRC-8; returns its index or `0xFF` when full. |
+| `ow_slave_set_alarm(i, on)` | Mark a device as responding to Alarm Search (`0xEC`). |
+| `ow_slave_set_external_power(i, on)` | Select the Read Power Supply answer (`0` parasite, `1` external VDD). |
+| `ow_slave_set_scratchpad(i, sd)` / `ow_slave_get_scratchpad(i, sd)` | Override or inspect the 9-byte scratchpad; setting also snapshots TH/TL/CFG into EEPROM. |
+| `ow_slave_install()` | Install `ow_slave_capture()` as the `hw_model` capture source. |
+| `ow_slave_observe_op()` | Decode the operation that just finished; call after `hw_run_until_uif()` and before the next driver poll. |
+| `ow_slave_protocol_errors()` | Count invalid slot encodings, missing bus release, malformed writes and invalid search directions. |
+| `ow_slave_reset_ops()` / `ow_slave_tx_count()` / `ow_slave_tx_byte(i)` | Per-test diagnostics and the decoded bytes written by the master. |
+
+#### Operation flow
+
+The slave cannot see a command write from the capture hook alone: write-only
+operations have no capture, and `hw_model` resets its feed log at the start of
+each operation. Therefore the test loop has to observe every completed
+operation explicitly:
+
+```c
+static void drive_poll(uint8_t (*poll)(void)) {
+    for (;;) {
+        if (poll()) {
+            break;
+        }
+        if (mock_tim1.CR1 & TIM_CR1_CEN) {
+            hw_run_until_uif(256);
+            ow_slave_observe_op();
+        }
+    }
+}
+```
+
+`ow_slave_observe_op()` reconstructs each write byte from the initial CCR3
+value plus the feed log (`hw_op_initial_ccr3()` exposes the initial value,
+because the first slot feed overwrites CCR3), validates that every slot is
+either `ONEWIRE_ONE_PULSE` or `ONEWIRE_ZERO_PULSE` and that the last feed is
+`ONEWIRE_RELEASE_PULSE`, then runs the ROM/function command state machine.
+Read bytes are answered earlier, while the capture hook is called, from the
+pending response prepared by the preceding command write.
+
+The capture hook classifies the current operation by `RCR` and capture count:
+
+| Shape | Meaning | Response |
+|-------|---------|----------|
+| `RCR=0`, 2 captures | reset | 510 / 700 for presence, 100 when no device is present |
+| `RCR=1`, 2 captures | Search ROM id/cmp pair | selected ROM bit and its complement |
+| `RCR=2`, 3 captures | merged direction write + next pair | direction is read from the initial CCR3, devices whose ROM bit disagrees are dropped, then the next pair is returned |
+| `RCR>=7` | byte read | bits of the pending response, idle `1` when none is pending |
+
+#### Supported protocol
+
+- Reset/presence and absence when no device is added.
+- ROM commands: Search ROM (`0xF0`), Alarm Search (`0xEC` with the alarm
+  filter), Match ROM (`0x55`), Skip ROM (`0xCC`), bare Read ROM (`0x33`).
+- Function commands: Convert T (`0x44`), Read Scratchpad (`0xBE` with CRC),
+  Write Scratchpad (`0x4E`, updates TH/TL/CFG and recomputes CRC), Copy
+  Scratchpad (`0x48`), Recall EEPROM (`0xB8`) and Read Power Supply (`0xB4`).
+- Multi-device Search ROM and Alarm Search; the test suite checks that both
+  devices are discovered and that only the alarmed device answers `0xEC`.
+
+#### Limits and extension points
+
+- Only the DS18B20 is modelled. DS2431/DS2413 protocol tests would add their
+  own slave or a shared core, not extend DS18B20 functions in place.
+- Reads return the first selected device; wired-AND collisions outside Search
+  ROM are not modelled.
+- The final Search ROM direction (64th bit) is written with OC3PE preload, so
+  its active pulse is not visible in CCR3 at timer start. The model does not
+  validate that last direction; the earlier 63 merged slots already select the
+  leaf, and the driver's CRC check validates the assembled ROM.
+- Convert T does not change the scratchpad temperature; tests set the desired
+  scratchpad through `ow_slave_set_scratchpad()`.
+- Add a new function command in `handle_function()` with its expected payload
+  length; add a new ROM command in `process_write_bytes()`. Keep unexpected
+  bytes and malformed lengths as `protocol_errors++`.
+
 ### Does the suite actually notice a broken DMA contract?
 
 A green suite only means something if it *can* go red. `tests/mutation_check.py`
