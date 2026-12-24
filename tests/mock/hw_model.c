@@ -124,6 +124,7 @@ static uint16_t tim_shadow_out;
 static hw_capture_fn capture_source;
 static hw_ccr3_feed_log_t feed_log;
 static uint32_t op_capture_count;
+static uint16_t op_initial_ccr3; /* CCR3 seen when the operation started */
 static uint32_t capture_edges; /* 0 = unlimited (historical model behaviour) */
 
 /* Low-power WFE hook state: see hw_model.h. The NULL default keeps __WFE() a
@@ -379,6 +380,7 @@ void hw_reset_all(void) {
     feed_log.count = 0;
     feed_log.total = 0;
     op_capture_count = 0;
+    op_initial_ccr3 = 0;
     addr_count = 0;
 }
 
@@ -418,6 +420,11 @@ void hw_set_capture_edges(uint32_t n) { capture_edges = n; }
 const hw_ccr3_feed_log_t* hw_ccr3_feed_log(void) { return &feed_log; }
 
 uint32_t hw_capture_count(void) { return op_capture_count; }
+
+/* CCR3 as programmed before the first slot feed of the last operation.
+ * A slot feed overwrites CCR3 during slot 0, so merged write-then-read
+ * operations keep their direction pulse visible only here. */
+uint16_t hw_op_initial_ccr3(void) { return op_initial_ccr3; }
 
 uint16_t hw_effective_ccr3(void) {
     if (MOCK_TIM_OUT_CCMR & MOCK_TIM_OUT_PE) {
@@ -495,6 +502,7 @@ uint8_t hw_run_until_uif(uint32_t max_slots) {
     if (!(t->CR1 & TIM_CR1_CEN)) {
         return (t->SR & TIM_SR_UIF) ? 1u : 0u;
     }
+    op_initial_ccr3 = (uint16_t)MOCK_TIM_OUT_CCR;
     feed_log.count = 0;
     feed_log.total = 0;
     op_capture_count = 0;
@@ -592,6 +600,7 @@ static hw_tim_t g_tim;
 
 void hw_tim_init(void) {
     g_tim = (hw_tim_t){0};
+    op_initial_ccr3 = (uint16_t)MOCK_TIM_OUT_CCR;
     g_tim.arr = (uint16_t)mock_tim1.ARR;
     g_tim.ccr2 = (uint16_t)mock_tim1.CCR2;
     g_tim.pe = (uint8_t)((MOCK_TIM_OUT_CCMR & MOCK_TIM_OUT_PE) ? 1u : 0u);

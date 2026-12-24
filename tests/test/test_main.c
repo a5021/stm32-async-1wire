@@ -9,6 +9,7 @@
 #include "ds18b20_test_access.h"
 #include "ds18b20_test_spy.h"
 #include "hw_model.h"
+#include "ow_slave_model.h"
 #include "ow_stats.h"
 #include "unity.h"
 
@@ -23,6 +24,7 @@ void setUp(void) {
     ds18b20_test_reset_txn();
     test_spy_reset();
     ow_stats_init();
+    ow_slave_reset();
 }
 
 void tearDown(void) {
@@ -54,6 +56,7 @@ extern void run_test_ow_stats(void);
 extern void run_test_rcr_limits(void);
 extern void run_test_clock_check(void);
 extern void run_test_tim_model(void);
+extern void run_test_protocol_host(void);
 extern void run_test_harness_api(void);
 extern void run_test_app_uart(void);
 #ifdef OW_TEST_PARAM_GUARD
@@ -89,6 +92,7 @@ int main(void) {
     run_test_rcr_limits();
     run_test_clock_check();
     run_test_tim_model();
+    run_test_protocol_host();
     run_test_harness_api();
     run_test_app_uart();
 #ifdef OW_TEST_PARAM_GUARD

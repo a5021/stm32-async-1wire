@@ -10,6 +10,11 @@ void hw_reset_all(void);
  * semantics (shadow register). */
 uint16_t hw_effective_ccr3(void);
 
+/* CCR3 as written before the first slot feed of the last operation. The
+ * feed overwrites CCR3 during slot 0, so this is where merged write-then-read
+ * operations expose their direction pulse. */
+uint16_t hw_op_initial_ccr3(void);
+
 /* Simulate the timer until UIF is set (one operation) or max_slots slots have
  * elapsed. Returns 1 if UIF became set (operation complete), 0 otherwise. */
 uint8_t hw_run_until_uif(uint32_t max_slots);

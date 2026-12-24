@@ -208,7 +208,8 @@ make test-ds2413 # DS2413 switch suite (14 tests; also runs inside every make te
 
 Both `src/onewire.c` and `src/ds18b20.c` are compiled as a single translation
 unit (`tests/mock/ds18b20_test_access.c`) against a behavioural model of the
-TIM1/DMA hardware (`tests/mock/hw_model.c`) and a register mock of the target
+TIM1/DMA hardware (`tests/mock/hw_model.c`), a stateful virtual 1-Wire slave
+(`tests/mock/ow_slave_model.c`) for protocol-level end-to-end tests, and a register mock of the target
 CMSIS header (`tests/mock/stm32f0xx.h` / `stm32f1xx.h` / `stm32f3xx.h` /
 `stm32f4xx.h` / `stm32g0xx.h` / `stm32g4xx.h` / `stm32l4xx.h` / `stm32c5xx.h` /
 `stm32h5xx.h` / `stm32u5xx.h` /
@@ -221,21 +222,21 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
    owns the context and the public API, engine TU `src/ds2431_txn.c` works
    on the caller-owned context via `src/ds2431_internal.h`
    (`tests/mock/ds2431_test_access.c` pulls both plus `src/onewire.c`
-   into one test object). The base suite runs 329 tests against the F0 and F1
-   mocks, 330 against the F3, F4, L4 and H7 backends (the F4 target also builds
+   into one test object). The base suite runs 336 tests against the F0 and F1
+   mocks, 337 against the F3, F4, L4 and H7 backends (the F4 target also builds
    and runs its 180 MHz clock-default host variant `ds18b20_test_f4_180mhz.exe`
    as an extra; the L4 target runs its 16 MHz variant
    `ds18b20_test_l4_16mhz.exe`; the H7 target runs its 64 MHz and 480/240 MHz
    variants `ds18b20_test_h7_64mhz.exe` and
-   `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 331 against G0
+   `ds18b20_test_h7_480_240mhz.exe`; all with the same count), 338 against G0
    (which adds two DMAMUX request-routing tests) and F7 (which adds the
    console-baud test and the clock-failure-stage test; the F7 target also runs
    HSI16+PLL and crystal-HSE variants `ds18b20_test_f7_hsi216mhz.exe` and
-   `ds18b20_test_f7_crystal216mhz.exe` at the same 331, plus the 16 MHz raw-HSI
+   `ds18b20_test_f7_crystal216mhz.exe` at the same 338, plus the 16 MHz raw-HSI
    variant `ds18b20_test_f7_16mhz.exe`, which omits the 216-only failure-stage
-   test and runs 330), 332 against G4 (same two
+   test and runs 337), 339 against G4 (same two
    DMAMUX tests plus the G4 console-baud test; the 16 MHz variant
-   `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 333 against H5,
+   `ds18b20_test_g4_16mhz.exe` runs as an extra, same count) and 340 against H5,
    C5 and U5 (all add the two request-routing tests, a console-baud test and the
    IC4PSC check, and each runs its clock variants as extras -
    `ds18b20_test_h5_250mhz.exe` and `ds18b20_test_h5_8mhz.exe` for H5,
@@ -258,6 +259,11 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
     resolution-preserving TH/TL writes, raw scratchpad read + CRC +
     resolution auto-derivation, 10 ms Copy/Recall hold-offs, power-supply
     decode, ownership guards, presence-abort and result reporting
+-   Protocol-level host tests (`test_protocol_host`) against the stateful
+    virtual 1-Wire slave: ROM commands, multi-device Search ROM, Alarm Search,
+    Match ROM scratchpad read, Write Scratchpad state/CRC update, Copy/Recall
+    EEPROM, full Convert T + Read Scratchpad measurement, absence abort,
+    corrupted scratchpad CRC, Read Power Supply and malformed slot detection
 -   CRC-8 (Dallas/Maxim) verification
 -   1-Wire pulse encoding and presence detection
 -   1-Wire layer coverage: reset/presence timing, write-then-read merge,
@@ -306,11 +312,11 @@ backend's channel/DMA wiring. (The driver itself is an amalgamated translation u
 
 Separate opt-in builds extend the suite: `make test-active` (active-drive, 8
 tests + the 35-test DS2431 suite, every family),
-`make test-lowpower` (full suite + low-power WFE path: 346 tests against
-F0/F1, 347 against F3/F4/L4/H7, 348 against G0 and F7, 349 against G4, 350
+`make test-lowpower` (full suite + low-power WFE path: 353 tests against
+F0/F1, 354 against F3/F4/L4/H7, 355 against G0 and F7, 356 against G4, 357
 against H5, C5 and U5, plus the same 35 DS2431 tests) and
-`make test-ndebug` (342 / 343 / 344 / 345 / 346 + the same 35, where F7
-sits in the 344 group, asserts off). The 14-test DS2413 suite runs in
+`make test-ndebug` (349 / 350 / 351 / 352 / 353 + the same 35, where F7
+sits in the 351 group, asserts off). The 14-test DS2413 suite runs in
 `make test` and its per-family wrappers, not in these opt-in builds.
 
 ### Does the suite actually notice a broken DMA contract?
@@ -608,7 +614,7 @@ the next:
 
 | Evidence | Check | Proves | Cannot prove |
 |----------|-------|--------|--------------|
-| Host model | `make test`, `make test-ds2431`, `make test-ds2413` against the F0/F1 mock | state machines, command order, CRC math, error paths | timing, electrical behaviour, what a real slave does |
+| Host model | `make test`, `make test-ds2431`, `make test-ds2413` against the F0/F1 mock | state machines, command order, protocol bytes and virtual-slave responses, CRC math, error paths | analog electrical behaviour, real-device quirks, timing outside the host model |
 | Signal geometry | `la_capture.py` | pulse widths, slot period, long waits - the schedule the bus sees | which bytes those pulses carry |
 | Wire content | `la_decode.py` | bits, ROM/search, commands and payloads with the device's CRC; with `--log`, that Copy changed the row and the device's read-back returned the new bytes | retention after power-off, or margin over temperature and voltage (the part's datasheet, not this run) |
 | Real device | `run.py` log + read-back | the driver against an actual part, including the EEPROM read | negative electrical scenarios the bench cannot inject |

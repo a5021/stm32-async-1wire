@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- **Protocol-level host tests with a virtual 1-Wire slave.**
+  `tests/mock/ow_slave_model.c` decodes the master's write slots, keeps
+  per-device ROM/scratchpad state and answers reads, so `test_protocol_host`
+  exercises ROM commands, Search/Alarm Search, Match ROM, scratchpad
+  read/write, Copy/Recall, Convert T, presence-abort and malformed slot streams
+  end to end. It also flags invalid slot encodings and missing bus release.
 ### Changed
 - **DS2431 start functions share one return contract.** `ds2431_read_memory()`,
   `ds2431_read_scratchpad()` and `ds2431_copy_scratchpad()` now return `uint8_t`
