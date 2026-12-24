@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Test Date:</td>
-            <td class="headerValue">2026-12-22 16:46:41</td>
+            <td class="headerValue">2026-12-24 04:47:35</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntryHi">100.0&nbsp;%</td>
@@ -355,8 +355,8 @@
 <span id="L284"><span class="lineNum">     284</span>                 :             :  * @return 1 if the pulse is short (bit value '1'), 0 if long (bit value '0')</span>
 <span id="L285"><span class="lineNum">     285</span>                 :             :  * @note A pulse duration `&lt;= ONEWIRE_SHORT_PULSE_MAX` is the short ('1') slot.</span>
 <span id="L286"><span class="lineNum">     286</span>                 :             :  */</span>
-<span id="L287"><span class="lineNum">     287</span>                 :<span class="tlaGNC">     2226882 : static inline uint8_t onewire_bit_from_pulse(uint16_t dur) {</span></span>
-<span id="L288"><span class="lineNum">     288</span>         [<span class="tlaGBC" title="Branch 0 was taken 299515 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1927367 times"> + </span>]:<span class="tlaGNC">     2226882 :     return (dur &lt;= ONEWIRE_SHORT_PULSE_MAX) ? 1u : 0u;</span></span>
+<span id="L287"><span class="lineNum">     287</span>                 :<span class="tlaGNC">     2241090 : static inline uint8_t onewire_bit_from_pulse(uint16_t dur) {</span></span>
+<span id="L288"><span class="lineNum">     288</span>         [<span class="tlaGBC" title="Branch 0 was taken 306545 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1934545 times"> + </span>]:<span class="tlaGNC">     2241090 :     return (dur &lt;= ONEWIRE_SHORT_PULSE_MAX) ? 1u : 0u;</span></span>
 <span id="L289"><span class="lineNum">     289</span>                 :             : }</span>
 <span id="L290"><span class="lineNum">     290</span>                 :             : </span>
 <span id="L291"><span class="lineNum">     291</span>                 :             : /**</span>

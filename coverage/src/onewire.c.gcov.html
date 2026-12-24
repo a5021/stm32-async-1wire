@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Test Date:</td>
-            <td class="headerValue">2026-12-22 16:46:41</td>
+            <td class="headerValue">2026-12-24 04:47:35</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntryHi">96.6&nbsp;%</td>
@@ -253,8 +253,8 @@
 <span id="L182"><span class="lineNum">     182</span>                 :             : #endif</span>
 <span id="L183"><span class="lineNum">     183</span>                 :<span class="tlaGNC">        3935 : }</span></span>
 <span id="L184"><span class="lineNum">     184</span>                 :             : </span>
-<span id="L185"><span class="lineNum">     185</span>         [<span class="tlaGBC" title="Branch 0 was taken 114535 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 4158 times"> + </span>]:<span class="tlaGNC">      118693 : uint8_t onewire_bus_done(void) {</span></span>
-<span id="L186"><span class="lineNum">     186</span>                 :<span class="tlaGNC">      118693 :     return ow_port_bus_done();</span></span>
+<span id="L185"><span class="lineNum">     185</span>         [<span class="tlaGBC" title="Branch 0 was taken 123267 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 4639 times"> + </span>]:<span class="tlaGNC">      127906 : uint8_t onewire_bus_done(void) {</span></span>
+<span id="L186"><span class="lineNum">     186</span>                 :<span class="tlaGNC">      127906 :     return ow_port_bus_done();</span></span>
 <span id="L187"><span class="lineNum">     187</span>                 :             : }</span>
 <span id="L188"><span class="lineNum">     188</span>                 :             : </span>
 <span id="L189"><span class="lineNum">     189</span>                 :<span class="tlaGNC">          74 : uint32_t onewire_config_token(void) { return OW_CONFIG_TOKEN; }</span></span>
@@ -269,49 +269,49 @@
 <span id="L198"><span class="lineNum">     198</span>                 :             : #endif</span>
 <span id="L199"><span class="lineNum">     199</span>                 :             : }</span>
 <span id="L200"><span class="lineNum">     200</span>                 :             : </span>
-<span id="L201"><span class="lineNum">     201</span>                 :<span class="tlaGNC">        8314 : void onewire_reset(volatile uint16_t* reset_pulses) {</span></span>
+<span id="L201"><span class="lineNum">     201</span>                 :<span class="tlaGNC">        8906 : void onewire_reset(volatile uint16_t* reset_pulses) {</span></span>
 <span id="L202"><span class="lineNum">     202</span>                 :             :     ow_port_reset(reset_pulses);</span>
-<span id="L203"><span class="lineNum">     203</span>                 :<span class="tlaGNC">        8314 : }</span></span>
+<span id="L203"><span class="lineNum">     203</span>                 :<span class="tlaGNC">        8906 : }</span></span>
 <span id="L204"><span class="lineNum">     204</span>                 :             : </span>
-<span id="L205"><span class="lineNum">     205</span>         [<span class="tlaUNC" title="Branch 0 was not taken"> - </span><span class="tlaGBC" title="Branch 1 was taken 7276 times"> + </span>]:<span class="tlaGNC">       14552 : uint8_t onewire_reset_captured(void) { return ow_port_reset_captured(); }</span></span>
+<span id="L205"><span class="lineNum">     205</span>         [<span class="tlaUNC" title="Branch 0 was not taken"> - </span><span class="tlaGBC" title="Branch 1 was taken 7868 times"> + </span>]:<span class="tlaGNC">       15736 : uint8_t onewire_reset_captured(void) { return ow_port_reset_captured(); }</span></span>
 <span id="L206"><span class="lineNum">     206</span>                 :             : </span>
-<span id="L207"><span class="lineNum">     207</span>                 :<span class="tlaGNC">        7683 : uint8_t onewire_present(const volatile uint16_t* pulses, uint8_t captured) {</span></span>
+<span id="L207"><span class="lineNum">     207</span>                 :<span class="tlaGNC">        8275 : uint8_t onewire_present(const volatile uint16_t* pulses, uint8_t captured) {</span></span>
 <span id="L208"><span class="lineNum">     208</span>                 :             :     // A device is only proven by the presence edge itself: a reset that captured</span>
 <span id="L209"><span class="lineNum">     209</span>                 :             :     // just the master-release edge leaves pulses[1] at whatever the shared</span>
 <span id="L210"><span class="lineNum">     210</span>                 :             :     // buffer held before, and that value may sit inside the presence window.</span>
-<span id="L211"><span class="lineNum">     211</span>         [<span class="tlaGBC" title="Branch 0 was taken 185 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 7498 times"> + </span>]:<span class="tlaGNC">        7683 :     if (captured != OW_PORT_CAPTURE_BUF_SIZE) {</span></span>
+<span id="L211"><span class="lineNum">     211</span>         [<span class="tlaGBC" title="Branch 0 was taken 185 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 8090 times"> + </span>]:<span class="tlaGNC">        8275 :     if (captured != OW_PORT_CAPTURE_BUF_SIZE) {</span></span>
 <span id="L212"><span class="lineNum">     212</span>                 :<span class="tlaGNC">         185 :         return 0;</span></span>
 <span id="L213"><span class="lineNum">     213</span>                 :             :     }</span>
-<span id="L214"><span class="lineNum">     214</span>                 :<span class="tlaGNC">        7498 :     uint16_t reset = pulses[0];</span></span>
-<span id="L215"><span class="lineNum">     215</span>                 :<span class="tlaGNC">        7498 :     uint16_t presence = pulses[1];</span></span>
+<span id="L214"><span class="lineNum">     214</span>                 :<span class="tlaGNC">        8090 :     uint16_t reset = pulses[0];</span></span>
+<span id="L215"><span class="lineNum">     215</span>                 :<span class="tlaGNC">        8090 :     uint16_t presence = pulses[1];</span></span>
 <span id="L216"><span class="lineNum">     216</span>                 :             :     // Validate that reset pulse duration is within specification</span>
 <span id="L217"><span class="lineNum">     217</span>                 :             :     // and presence pulse timing indicates a responding device</span>
-<span id="L218"><span class="lineNum">     218</span>   [<span class="tlaGBC" title="Branch 0 was taken 6578 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 6541 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 37 times"> + </span>]:<span class="tlaGNC">        6652 :     return (reset &gt;= RESET_PULSE_MIN) &amp;&amp; (reset &lt;= RESET_PULSE_MAX) &amp;&amp;</span></span>
-<span id="L219"><span class="lineNum">     219</span>   [<span class="tlaGBC" title="Branch 0 was taken 6652 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 846 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 6504 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 37 times"> + </span>]:<span class="tlaGNC">       14150 :            (presence &gt;= PRESENCE_PULSE_MIN) &amp;&amp; (presence &lt;= PRESENCE_PULSE_MAX);</span></span>
+<span id="L218"><span class="lineNum">     218</span>   [<span class="tlaGBC" title="Branch 0 was taken 7133 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 7096 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 37 times"> + </span>]:<span class="tlaGNC">        7207 :     return (reset &gt;= RESET_PULSE_MIN) &amp;&amp; (reset &lt;= RESET_PULSE_MAX) &amp;&amp;</span></span>
+<span id="L219"><span class="lineNum">     219</span>   [<span class="tlaGBC" title="Branch 0 was taken 7207 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 883 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 7059 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 37 times"> + </span>]:<span class="tlaGNC">       15297 :            (presence &gt;= PRESENCE_PULSE_MIN) &amp;&amp; (presence &lt;= PRESENCE_PULSE_MAX);</span></span>
 <span id="L220"><span class="lineNum">     220</span>                 :             : }</span>
 <span id="L221"><span class="lineNum">     221</span>                 :             : </span>
-<span id="L222"><span class="lineNum">     222</span>         [<span class="tlaGBC" title="Branch 0 was taken 2072 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">        2072 : void ow_start_wait(uint32_t us) { ow_port_start_wait(us); }</span></span>
+<span id="L222"><span class="lineNum">     222</span>         [<span class="tlaGBC" title="Branch 0 was taken 2183 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">        2183 : void ow_start_wait(uint32_t us) { ow_port_start_wait(us); }</span></span>
 <span id="L223"><span class="lineNum">     223</span>                 :             : </span>
-<span id="L224"><span class="lineNum">     224</span>                 :<span class="tlaGNC">        1147 : void ow_timer_kick(void) { ow_port_kick(); }</span></span>
+<span id="L224"><span class="lineNum">     224</span>                 :<span class="tlaGNC">        1184 : void ow_timer_kick(void) { ow_port_kick(); }</span></span>
 <span id="L225"><span class="lineNum">     225</span>                 :             : </span>
-<span id="L226"><span class="lineNum">     226</span>                 :<span class="tlaGNC">       18017 : uint8_t ow_op_done(void) {</span></span>
-<span id="L227"><span class="lineNum">     227</span>                 :<span class="tlaGNC">       18017 :     uint8_t done = onewire_bus_done();</span></span>
+<span id="L226"><span class="lineNum">     226</span>                 :<span class="tlaGNC">       19719 : uint8_t ow_op_done(void) {</span></span>
+<span id="L227"><span class="lineNum">     227</span>                 :<span class="tlaGNC">       19719 :     uint8_t done = onewire_bus_done();</span></span>
 <span id="L228"><span class="lineNum">     228</span>                 :             : #if OW_LOW_POWER</span>
-<span id="L229"><span class="lineNum">     229</span>   [<span class="tlaGBC" title="Branch 0 was taken 1140 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 5148 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 12 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 1128 times"> + </span>]:<span class="tlaGNC">        6288 :     if (!done &amp;&amp; onewire_long_wait_pending()) {</span></span>
+<span id="L229"><span class="lineNum">     229</span>   [<span class="tlaGBC" title="Branch 0 was taken 1272 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 5568 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 12 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 1260 times"> + </span>]:<span class="tlaGNC">        6840 :     if (!done &amp;&amp; onewire_long_wait_pending()) {</span></span>
 <span id="L230"><span class="lineNum">     230</span>                 :<span class="tlaGNC">          12 :         onewire_sleep_until_done();</span></span>
 <span id="L231"><span class="lineNum">     231</span>                 :<span class="tlaGNC">          12 :         done = onewire_bus_done(); /* consume the event that woke us */</span></span>
 <span id="L232"><span class="lineNum">     232</span>                 :             :     }</span>
 <span id="L233"><span class="lineNum">     233</span>                 :             : #endif</span>
-<span id="L234"><span class="lineNum">     234</span>                 :<span class="tlaGNC">       18017 :     return done;</span></span>
+<span id="L234"><span class="lineNum">     234</span>                 :<span class="tlaGNC">       19719 :     return done;</span></span>
 <span id="L235"><span class="lineNum">     235</span>                 :             : }</span>
 <span id="L236"><span class="lineNum">     236</span>                 :             : </span>
-<span id="L237"><span class="lineNum">     237</span>                 :<span class="tlaGNC">        6186 : void onewire_strong_pullup(uint8_t on) {</span></span>
-<span id="L238"><span class="lineNum">     238</span>         [<span class="tlaGBC" title="Branch 0 was taken 1210 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 4976 times"> + </span>]:<span class="tlaGNC">        6186 :     ow_port_strong_pullup(on);</span></span>
-<span id="L239"><span class="lineNum">     239</span>                 :<span class="tlaGNC">        6186 : }</span></span>
+<span id="L237"><span class="lineNum">     237</span>                 :<span class="tlaGNC">        6704 : void onewire_strong_pullup(uint8_t on) {</span></span>
+<span id="L238"><span class="lineNum">     238</span>         [<span class="tlaGBC" title="Branch 0 was taken 1210 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 5494 times"> + </span>]:<span class="tlaGNC">        6704 :     ow_port_strong_pullup(on);</span></span>
+<span id="L239"><span class="lineNum">     239</span>                 :<span class="tlaGNC">        6704 : }</span></span>
 <span id="L240"><span class="lineNum">     240</span>                 :             : </span>
 <span id="L241"><span class="lineNum">     241</span>                 :             : #if OW_LOW_POWER</span>
-<span id="L242"><span class="lineNum">     242</span>         [<span class="tlaGBC" title="Branch 0 was taken 36 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1128 times"> + </span>]:<span class="tlaGNC">        1164 : uint8_t onewire_long_wait_pending(void) {</span></span>
-<span id="L243"><span class="lineNum">     243</span>                 :<span class="tlaGNC">        1164 :     return ow_port_long_wait_pending();</span></span>
+<span id="L242"><span class="lineNum">     242</span>         [<span class="tlaGBC" title="Branch 0 was taken 36 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1260 times"> + </span>]:<span class="tlaGNC">        1296 : uint8_t onewire_long_wait_pending(void) {</span></span>
+<span id="L243"><span class="lineNum">     243</span>                 :<span class="tlaGNC">        1296 :     return ow_port_long_wait_pending();</span></span>
 <span id="L244"><span class="lineNum">     244</span>                 :             : }</span>
 <span id="L245"><span class="lineNum">     245</span>                 :             : </span>
 <span id="L246"><span class="lineNum">     246</span>                 :<span class="tlaGNC">          12 : void onewire_sleep_until_done(void) {</span></span>
@@ -319,38 +319,38 @@
 <span id="L248"><span class="lineNum">     248</span>                 :<span class="tlaGNC">          12 : }</span></span>
 <span id="L249"><span class="lineNum">     249</span>                 :             : #endif</span>
 <span id="L250"><span class="lineNum">     250</span>                 :             : </span>
-<span id="L251"><span class="lineNum">     251</span>                 :<span class="tlaGNC">        8726 : uint8_t onewire_write_slots(const ow_pulse_t* pulses, uint16_t slots) {</span></span>
-<span id="L252"><span class="lineNum">     252</span>   [<span class="tlaGBC" title="Branch 0 was taken 8726 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span><span class="tlaUNC" title="Branch 2 was not taken"> - </span><span class="tlaGBC" title="Branch 3 was taken 8726 times"> + </span>]:<span class="tlaGNC">        8726 :     if (slots == 0u || slots &gt; ONEWIRE_MAX_SLOTS) {</span></span>
+<span id="L251"><span class="lineNum">     251</span>                 :<span class="tlaGNC">        9429 : uint8_t onewire_write_slots(const ow_pulse_t* pulses, uint16_t slots) {</span></span>
+<span id="L252"><span class="lineNum">     252</span>   [<span class="tlaGBC" title="Branch 0 was taken 9429 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span><span class="tlaUNC" title="Branch 2 was not taken"> - </span><span class="tlaGBC" title="Branch 3 was taken 9429 times"> + </span>]:<span class="tlaGNC">        9429 :     if (slots == 0u || slots &gt; ONEWIRE_MAX_SLOTS) {</span></span>
 <span id="L253"><span class="lineNum">     253</span>                 :<span class="tlaUNC">           0 :         ONEWIRE_PARAM_CHECK(0 &amp;&amp; &quot;onewire_write_slots: slots out of range (1..ONEWIRE_MAX_SLOTS)&quot;);</span></span>
 <span id="L254"><span class="lineNum">     254</span>                 :             :         return 0;</span>
 <span id="L255"><span class="lineNum">     255</span>                 :             :     }</span>
-<span id="L256"><span class="lineNum">     256</span>         [<span class="tlaGBC" title="Branch 0 was taken 8726 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">       17452 :     return ow_port_write_slots(pulses, slots);</span></span>
+<span id="L256"><span class="lineNum">     256</span>         [<span class="tlaGBC" title="Branch 0 was taken 9429 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">       18858 :     return ow_port_write_slots(pulses, slots);</span></span>
 <span id="L257"><span class="lineNum">     257</span>                 :             : }</span>
 <span id="L258"><span class="lineNum">     258</span>                 :             : </span>
-<span id="L259"><span class="lineNum">     259</span>                 :<span class="tlaGNC">        1640 : uint8_t onewire_write_bit(uint8_t bit) {</span></span>
-<span id="L260"><span class="lineNum">     260</span>         [<span class="tlaGBC" title="Branch 0 was taken 1233 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 407 times"> + </span>]:<span class="tlaGNC">        1640 :     ow_pulse_t pulse = bit ? ONEWIRE_ONE_PULSE : ONEWIRE_ZERO_PULSE;</span></span>
-<span id="L261"><span class="lineNum">     261</span>                 :<span class="tlaGNC">        1640 :     return onewire_write_slots(&amp;pulse, 1);</span></span>
+<span id="L259"><span class="lineNum">     259</span>                 :<span class="tlaGNC">        1751 : uint8_t onewire_write_bit(uint8_t bit) {</span></span>
+<span id="L260"><span class="lineNum">     260</span>         [<span class="tlaGBC" title="Branch 0 was taken 1270 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 481 times"> + </span>]:<span class="tlaGNC">        1751 :     ow_pulse_t pulse = bit ? ONEWIRE_ONE_PULSE : ONEWIRE_ZERO_PULSE;</span></span>
+<span id="L261"><span class="lineNum">     261</span>                 :<span class="tlaGNC">        1751 :     return onewire_write_slots(&amp;pulse, 1);</span></span>
 <span id="L262"><span class="lineNum">     262</span>                 :             : }</span>
 <span id="L263"><span class="lineNum">     263</span>                 :             : </span>
-<span id="L264"><span class="lineNum">     264</span>                 :<span class="tlaGNC">        1825 : void onewire_read_pair(volatile uint16_t* pair_pulses) {</span></span>
+<span id="L264"><span class="lineNum">     264</span>                 :<span class="tlaGNC">        1936 : void onewire_read_pair(volatile uint16_t* pair_pulses) {</span></span>
 <span id="L265"><span class="lineNum">     265</span>                 :             :     ow_port_read_pair(pair_pulses);</span>
-<span id="L266"><span class="lineNum">     266</span>                 :<span class="tlaGNC">        1825 : }</span></span>
+<span id="L266"><span class="lineNum">     266</span>                 :<span class="tlaGNC">        1936 : }</span></span>
 <span id="L267"><span class="lineNum">     267</span>                 :             : </span>
-<span id="L268"><span class="lineNum">     268</span>                 :<span class="tlaGNC">        1554 : void onewire_pair_bits(const volatile uint16_t* pair_pulses, uint8_t* id_bit, uint8_t* cmp_bit) {</span></span>
-<span id="L269"><span class="lineNum">     269</span>                 :<span class="tlaGNC">        1554 :     *id_bit = onewire_bit_from_pulse(pair_pulses[0]);</span></span>
-<span id="L270"><span class="lineNum">     270</span>                 :<span class="tlaGNC">        1554 :     *cmp_bit = onewire_bit_from_pulse(pair_pulses[1]);</span></span>
-<span id="L271"><span class="lineNum">     271</span>                 :<span class="tlaGNC">        1554 : }</span></span>
+<span id="L268"><span class="lineNum">     268</span>                 :<span class="tlaGNC">        1665 : void onewire_pair_bits(const volatile uint16_t* pair_pulses, uint8_t* id_bit, uint8_t* cmp_bit) {</span></span>
+<span id="L269"><span class="lineNum">     269</span>                 :<span class="tlaGNC">        1665 :     *id_bit = onewire_bit_from_pulse(pair_pulses[0]);</span></span>
+<span id="L270"><span class="lineNum">     270</span>                 :<span class="tlaGNC">        1665 :     *cmp_bit = onewire_bit_from_pulse(pair_pulses[1]);</span></span>
+<span id="L271"><span class="lineNum">     271</span>                 :<span class="tlaGNC">        1665 : }</span></span>
 <span id="L272"><span class="lineNum">     272</span>                 :             : </span>
-<span id="L273"><span class="lineNum">     273</span>                 :<span class="tlaGNC">       93437 : void onewire_write_then_read(uint8_t bit) {</span></span>
-<span id="L274"><span class="lineNum">     274</span>         [<span class="tlaGBC" title="Branch 0 was taken 20473 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 72964 times"> + </span>]:<span class="tlaGNC">       93437 :     ow_port_write_then_read(bit, search_pulse3, search_read_pulse);</span></span>
-<span id="L275"><span class="lineNum">     275</span>                 :<span class="tlaGNC">       93437 : }</span></span>
+<span id="L273"><span class="lineNum">     273</span>                 :<span class="tlaGNC">      100430 : void onewire_write_then_read(uint8_t bit) {</span></span>
+<span id="L274"><span class="lineNum">     274</span>         [<span class="tlaGBC" title="Branch 0 was taken 23026 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 77404 times"> + </span>]:<span class="tlaGNC">      100430 :     ow_port_write_then_read(bit, search_pulse3, search_read_pulse);</span></span>
+<span id="L275"><span class="lineNum">     275</span>                 :<span class="tlaGNC">      100430 : }</span></span>
 <span id="L276"><span class="lineNum">     276</span>                 :             : </span>
-<span id="L277"><span class="lineNum">     277</span>                 :<span class="tlaGNC">        2655 : uint8_t onewire_read_data(volatile uint8_t* dst, uint8_t bytes) {</span></span>
-<span id="L278"><span class="lineNum">     278</span>   [<span class="tlaGBC" title="Branch 0 was taken 2655 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span><span class="tlaUNC" title="Branch 2 was not taken"> - </span><span class="tlaGBC" title="Branch 3 was taken 2655 times"> + </span>]:<span class="tlaGNC">        2655 :     if (bytes == 0u || bytes &gt; ONEWIRE_MAX_READ_BYTES) {</span></span>
+<span id="L277"><span class="lineNum">     277</span>                 :<span class="tlaGNC">        2877 : uint8_t onewire_read_data(volatile uint8_t* dst, uint8_t bytes) {</span></span>
+<span id="L278"><span class="lineNum">     278</span>   [<span class="tlaGBC" title="Branch 0 was taken 2877 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span><span class="tlaUNC" title="Branch 2 was not taken"> - </span><span class="tlaGBC" title="Branch 3 was taken 2877 times"> + </span>]:<span class="tlaGNC">        2877 :     if (bytes == 0u || bytes &gt; ONEWIRE_MAX_READ_BYTES) {</span></span>
 <span id="L279"><span class="lineNum">     279</span>                 :<span class="tlaUNC">           0 :         ONEWIRE_PARAM_CHECK(0 &amp;&amp; &quot;onewire_read_data: bytes out of range (1..ONEWIRE_MAX_READ_BYTES)&quot;);</span></span>
 <span id="L280"><span class="lineNum">     280</span>                 :             :         return 0;</span>
 <span id="L281"><span class="lineNum">     281</span>                 :             :     }</span>
-<span id="L282"><span class="lineNum">     282</span>         [<span class="tlaGBC" title="Branch 0 was taken 2655 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">        5310 :     return ow_port_read_data(dst, bytes);</span></span>
+<span id="L282"><span class="lineNum">     282</span>         [<span class="tlaGBC" title="Branch 0 was taken 2877 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">        5754 :     return ow_port_read_data(dst, bytes);</span></span>
 <span id="L283"><span class="lineNum">     283</span>                 :             : }</span>
 <span id="L284"><span class="lineNum">     284</span>                 :             : </span>
 <span id="L285"><span class="lineNum">     285</span>                 :             : /* Four captured slots are classified per step. The reference rule is</span>
@@ -375,24 +375,24 @@
 <span id="L304"><span class="lineNum">     304</span>                 :             : _Static_assert(ONEWIRE_SHORT_PULSE_MAX + 1 &lt;= 0x80,</span>
 <span id="L305"><span class="lineNum">     305</span>                 :             :                &quot;onewire_decode_pulses: the packed compare needs a threshold &lt;= 128&quot;);</span>
 <span id="L306"><span class="lineNum">     306</span>                 :             : </span>
-<span id="L307"><span class="lineNum">     307</span>                 :<span class="tlaGNC">      256475 : void onewire_decode_pulses(uint8_t* dst, const volatile uint8_t* pulse, uint8_t nbytes) {</span></span>
-<span id="L308"><span class="lineNum">     308</span>                 :<span class="tlaGNC">      256475 :     const uint32_t limit = (uint32_t)(ONEWIRE_SHORT_PULSE_MAX + 1) * 0x01010101u;</span></span>
-<span id="L309"><span class="lineNum">     309</span>         [<span class="tlaGBC" title="Branch 0 was taken 276490 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 256475 times"> + </span>]:<span class="tlaGNC">      532965 :     for (uint8_t byte = 0; byte &lt; nbytes; byte++) {</span></span>
-<span id="L310"><span class="lineNum">     310</span>                 :<span class="tlaGNC">      276490 :         const volatile uint8_t* p = pulse + (uint32_t)byte * ONEWIRE_BITS_PER_BYTE;</span></span>
-<span id="L311"><span class="lineNum">     311</span>                 :<span class="tlaGNC">      276490 :         uint8_t value = 0;</span></span>
-<span id="L312"><span class="lineNum">     312</span>         [<span class="tlaGBC" title="Branch 0 was taken 552980 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 276490 times"> + </span>]:<span class="tlaGNC">      829470 :         for (uint8_t half = 0; half &lt; 2u; half++) {</span></span>
-<span id="L313"><span class="lineNum">     313</span>                 :<span class="tlaGNC">      552980 :             uint32_t w = (uint32_t)p[0] | ((uint32_t)p[1] &lt;&lt; 8) | ((uint32_t)p[2] &lt;&lt; 16) |</span></span>
-<span id="L314"><span class="lineNum">     314</span>                 :<span class="tlaGNC">      552980 :                          ((uint32_t)p[3] &lt;&lt; 24);</span></span>
-<span id="L315"><span class="lineNum">     315</span>                 :<span class="tlaGNC">      552980 :             uint32_t x = (w &amp; 0x7F7F7F7Fu) | 0x80808080u;</span></span>
-<span id="L316"><span class="lineNum">     316</span>                 :<span class="tlaGNC">      552980 :             uint32_t t = ((x - limit) &amp; 0x80808080u) ^ 0x80808080u;</span></span>
-<span id="L317"><span class="lineNum">     317</span>                 :<span class="tlaGNC">      552980 :             uint32_t f = t &amp; ~w &amp; 0x80808080u;</span></span>
-<span id="L318"><span class="lineNum">     318</span>                 :<span class="tlaGNC">      552980 :             uint32_t bits = (f &gt;&gt; 7) | (f &gt;&gt; 14) | (f &gt;&gt; 21) | (f &gt;&gt; 28);</span></span>
-<span id="L319"><span class="lineNum">     319</span>                 :<span class="tlaGNC">      552980 :             value = (uint8_t)(value | (uint8_t)((bits &amp; 0x0Fu) &lt;&lt; (half * 4u)));</span></span>
-<span id="L320"><span class="lineNum">     320</span>                 :<span class="tlaGNC">      552980 :             p += 4;</span></span>
+<span id="L307"><span class="lineNum">     307</span>                 :<span class="tlaGNC">      256697 : void onewire_decode_pulses(uint8_t* dst, const volatile uint8_t* pulse, uint8_t nbytes) {</span></span>
+<span id="L308"><span class="lineNum">     308</span>                 :<span class="tlaGNC">      256697 :     const uint32_t limit = (uint32_t)(ONEWIRE_SHORT_PULSE_MAX + 1) * 0x01010101u;</span></span>
+<span id="L309"><span class="lineNum">     309</span>         [<span class="tlaGBC" title="Branch 0 was taken 278155 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 256697 times"> + </span>]:<span class="tlaGNC">      534852 :     for (uint8_t byte = 0; byte &lt; nbytes; byte++) {</span></span>
+<span id="L310"><span class="lineNum">     310</span>                 :<span class="tlaGNC">      278155 :         const volatile uint8_t* p = pulse + (uint32_t)byte * ONEWIRE_BITS_PER_BYTE;</span></span>
+<span id="L311"><span class="lineNum">     311</span>                 :<span class="tlaGNC">      278155 :         uint8_t value = 0;</span></span>
+<span id="L312"><span class="lineNum">     312</span>         [<span class="tlaGBC" title="Branch 0 was taken 556310 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 278155 times"> + </span>]:<span class="tlaGNC">      834465 :         for (uint8_t half = 0; half &lt; 2u; half++) {</span></span>
+<span id="L313"><span class="lineNum">     313</span>                 :<span class="tlaGNC">      556310 :             uint32_t w = (uint32_t)p[0] | ((uint32_t)p[1] &lt;&lt; 8) | ((uint32_t)p[2] &lt;&lt; 16) |</span></span>
+<span id="L314"><span class="lineNum">     314</span>                 :<span class="tlaGNC">      556310 :                          ((uint32_t)p[3] &lt;&lt; 24);</span></span>
+<span id="L315"><span class="lineNum">     315</span>                 :<span class="tlaGNC">      556310 :             uint32_t x = (w &amp; 0x7F7F7F7Fu) | 0x80808080u;</span></span>
+<span id="L316"><span class="lineNum">     316</span>                 :<span class="tlaGNC">      556310 :             uint32_t t = ((x - limit) &amp; 0x80808080u) ^ 0x80808080u;</span></span>
+<span id="L317"><span class="lineNum">     317</span>                 :<span class="tlaGNC">      556310 :             uint32_t f = t &amp; ~w &amp; 0x80808080u;</span></span>
+<span id="L318"><span class="lineNum">     318</span>                 :<span class="tlaGNC">      556310 :             uint32_t bits = (f &gt;&gt; 7) | (f &gt;&gt; 14) | (f &gt;&gt; 21) | (f &gt;&gt; 28);</span></span>
+<span id="L319"><span class="lineNum">     319</span>                 :<span class="tlaGNC">      556310 :             value = (uint8_t)(value | (uint8_t)((bits &amp; 0x0Fu) &lt;&lt; (half * 4u)));</span></span>
+<span id="L320"><span class="lineNum">     320</span>                 :<span class="tlaGNC">      556310 :             p += 4;</span></span>
 <span id="L321"><span class="lineNum">     321</span>                 :             :         }</span>
-<span id="L322"><span class="lineNum">     322</span>                 :<span class="tlaGNC">      276490 :         dst[byte] = value;</span></span>
+<span id="L322"><span class="lineNum">     322</span>                 :<span class="tlaGNC">      278155 :         dst[byte] = value;</span></span>
 <span id="L323"><span class="lineNum">     323</span>                 :             :     }</span>
-<span id="L324"><span class="lineNum">     324</span>                 :<span class="tlaGNC">      256475 : }</span></span>
+<span id="L324"><span class="lineNum">     324</span>                 :<span class="tlaGNC">      256697 : }</span></span>
 <span id="L325"><span class="lineNum">     325</span>                 :             : </span>
 <span id="L326"><span class="lineNum">     326</span>                 :             : /* Pre-encoded slots, four per nibble, LSB-first: row n holds the durations for</span>
 <span id="L327"><span class="lineNum">     327</span>                 :             :  * bits 0..3 of n. The encoder used to run eight shift/branch rounds per byte;</span>
@@ -420,18 +420,18 @@
 <span id="L349"><span class="lineNum">     349</span>                 :             :     {ONEWIRE_ONE_PULSE, ONEWIRE_ONE_PULSE, ONEWIRE_ONE_PULSE, ONEWIRE_ONE_PULSE},</span>
 <span id="L350"><span class="lineNum">     350</span>                 :             : };</span>
 <span id="L351"><span class="lineNum">     351</span>                 :             : </span>
-<span id="L352"><span class="lineNum">     352</span>                 :<span class="tlaGNC">       60383 : void onewire_encode_byte(ow_pulse_t* out, uint8_t byte) {</span></span>
-<span id="L353"><span class="lineNum">     353</span>                 :<span class="tlaGNC">       60383 :     const ow_pulse_t* low = encode_nibble[byte &amp; 0x0Fu];</span></span>
-<span id="L354"><span class="lineNum">     354</span>                 :<span class="tlaGNC">       60383 :     const ow_pulse_t* high = encode_nibble[byte &gt;&gt; 4];</span></span>
-<span id="L355"><span class="lineNum">     355</span>                 :<span class="tlaGNC">       60383 :     out[0] = low[0];</span></span>
-<span id="L356"><span class="lineNum">     356</span>                 :<span class="tlaGNC">       60383 :     out[1] = low[1];</span></span>
-<span id="L357"><span class="lineNum">     357</span>                 :<span class="tlaGNC">       60383 :     out[2] = low[2];</span></span>
-<span id="L358"><span class="lineNum">     358</span>                 :<span class="tlaGNC">       60383 :     out[3] = low[3];</span></span>
-<span id="L359"><span class="lineNum">     359</span>                 :<span class="tlaGNC">       60383 :     out[4] = high[0];</span></span>
-<span id="L360"><span class="lineNum">     360</span>                 :<span class="tlaGNC">       60383 :     out[5] = high[1];</span></span>
-<span id="L361"><span class="lineNum">     361</span>                 :<span class="tlaGNC">       60383 :     out[6] = high[2];</span></span>
-<span id="L362"><span class="lineNum">     362</span>                 :<span class="tlaGNC">       60383 :     out[7] = high[3];</span></span>
-<span id="L363"><span class="lineNum">     363</span>                 :<span class="tlaGNC">       60383 : }</span></span>
+<span id="L352"><span class="lineNum">     352</span>                 :<span class="tlaGNC">       61900 : void onewire_encode_byte(ow_pulse_t* out, uint8_t byte) {</span></span>
+<span id="L353"><span class="lineNum">     353</span>                 :<span class="tlaGNC">       61900 :     const ow_pulse_t* low = encode_nibble[byte &amp; 0x0Fu];</span></span>
+<span id="L354"><span class="lineNum">     354</span>                 :<span class="tlaGNC">       61900 :     const ow_pulse_t* high = encode_nibble[byte &gt;&gt; 4];</span></span>
+<span id="L355"><span class="lineNum">     355</span>                 :<span class="tlaGNC">       61900 :     out[0] = low[0];</span></span>
+<span id="L356"><span class="lineNum">     356</span>                 :<span class="tlaGNC">       61900 :     out[1] = low[1];</span></span>
+<span id="L357"><span class="lineNum">     357</span>                 :<span class="tlaGNC">       61900 :     out[2] = low[2];</span></span>
+<span id="L358"><span class="lineNum">     358</span>                 :<span class="tlaGNC">       61900 :     out[3] = low[3];</span></span>
+<span id="L359"><span class="lineNum">     359</span>                 :<span class="tlaGNC">       61900 :     out[4] = high[0];</span></span>
+<span id="L360"><span class="lineNum">     360</span>                 :<span class="tlaGNC">       61900 :     out[5] = high[1];</span></span>
+<span id="L361"><span class="lineNum">     361</span>                 :<span class="tlaGNC">       61900 :     out[6] = high[2];</span></span>
+<span id="L362"><span class="lineNum">     362</span>                 :<span class="tlaGNC">       61900 :     out[7] = high[3];</span></span>
+<span id="L363"><span class="lineNum">     363</span>                 :<span class="tlaGNC">       61900 : }</span></span>
 <span id="L364"><span class="lineNum">     364</span>                 :             : </span>
 <span id="L365"><span class="lineNum">     365</span>                 :             : /* Reflected nibble tables for the two polynomials at the top of this file:</span>
 <span id="L366"><span class="lineNum">     366</span>                 :             :  * entry n is the remainder of processing nibble n from a zero state. Two</span>
@@ -442,14 +442,14 @@
 <span id="L371"><span class="lineNum">     371</span>                 :             : static const uint8_t crc8_nibble[16] = {0x00, 0x9D, 0x23, 0xBE, 0x46, 0xDB, 0x65, 0xF8,</span>
 <span id="L372"><span class="lineNum">     372</span>                 :             :                                         0x8C, 0x11, 0xAF, 0x32, 0xCA, 0x57, 0xE9, 0x74};</span>
 <span id="L373"><span class="lineNum">     373</span>                 :             : </span>
-<span id="L374"><span class="lineNum">     374</span>                 :<span class="tlaGNC">       17908 : uint8_t onewire_crc8(const uint8_t* data, uint8_t len) {</span></span>
-<span id="L375"><span class="lineNum">     375</span>                 :<span class="tlaGNC">       17908 :     uint8_t crc = 0;</span></span>
-<span id="L376"><span class="lineNum">     376</span>         [<span class="tlaGBC" title="Branch 0 was taken 71928 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 17908 times"> + </span>]:<span class="tlaGNC">       89836 :     for (uint8_t i = 0; i &lt; len; i++) {</span></span>
-<span id="L377"><span class="lineNum">     377</span>                 :<span class="tlaGNC">       71928 :         uint8_t in = data[i];</span></span>
-<span id="L378"><span class="lineNum">     378</span>                 :<span class="tlaGNC">       71928 :         crc = (uint8_t)((crc &gt;&gt; 4) ^ crc8_nibble[(crc ^ in) &amp; 0x0Fu]);</span></span>
-<span id="L379"><span class="lineNum">     379</span>                 :<span class="tlaGNC">       71928 :         crc = (uint8_t)((crc &gt;&gt; 4) ^ crc8_nibble[(crc ^ (in &gt;&gt; 4)) &amp; 0x0Fu]);</span></span>
+<span id="L374"><span class="lineNum">     374</span>                 :<span class="tlaGNC">       19536 : uint8_t onewire_crc8(const uint8_t* data, uint8_t len) {</span></span>
+<span id="L375"><span class="lineNum">     375</span>                 :<span class="tlaGNC">       19536 :     uint8_t crc = 0;</span></span>
+<span id="L376"><span class="lineNum">     376</span>         [<span class="tlaGBC" title="Branch 0 was taken 84471 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 19536 times"> + </span>]:<span class="tlaGNC">      104007 :     for (uint8_t i = 0; i &lt; len; i++) {</span></span>
+<span id="L377"><span class="lineNum">     377</span>                 :<span class="tlaGNC">       84471 :         uint8_t in = data[i];</span></span>
+<span id="L378"><span class="lineNum">     378</span>                 :<span class="tlaGNC">       84471 :         crc = (uint8_t)((crc &gt;&gt; 4) ^ crc8_nibble[(crc ^ in) &amp; 0x0Fu]);</span></span>
+<span id="L379"><span class="lineNum">     379</span>                 :<span class="tlaGNC">       84471 :         crc = (uint8_t)((crc &gt;&gt; 4) ^ crc8_nibble[(crc ^ (in &gt;&gt; 4)) &amp; 0x0Fu]);</span></span>
 <span id="L380"><span class="lineNum">     380</span>                 :             :     }</span>
-<span id="L381"><span class="lineNum">     381</span>                 :<span class="tlaGNC">       17908 :     return crc;</span></span>
+<span id="L381"><span class="lineNum">     381</span>                 :<span class="tlaGNC">       19536 :     return crc;</span></span>
 <span id="L382"><span class="lineNum">     382</span>                 :             : }</span>
 <span id="L383"><span class="lineNum">     383</span>                 :             : </span>
 <span id="L384"><span class="lineNum">     384</span>                 :             : static const uint16_t crc16_nibble[16] = {0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00,</span>
@@ -482,20 +482,20 @@
 <span id="L411"><span class="lineNum">     411</span>                 :             :  *       of the next pair (ONEWIRE_SEARCH_WRITE_READ); the 64th bit is written</span>
 <span id="L412"><span class="lineNum">     412</span>                 :             :  *       alone so the device can be finalized.</span>
 <span id="L413"><span class="lineNum">     413</span>                 :             :  */</span>
-<span id="L414"><span class="lineNum">     414</span>                 :<span class="tlaGNC">       94794 : static void onewire_search_advance_bit(uint8_t id_bit, uint8_t cmp_bit) {</span></span>
-<span id="L415"><span class="lineNum">     415</span>                 :<span class="tlaGNC">       94794 :     const uint8_t byte_idx = (search_ctx.id_bit_number - 1) / ONEWIRE_BITS_PER_BYTE;</span></span>
-<span id="L416"><span class="lineNum">     416</span>                 :<span class="tlaGNC">       94794 :     const uint8_t mask = (uint8_t)(1u &lt;&lt; ((search_ctx.id_bit_number - 1) % ONEWIRE_BITS_PER_BYTE));</span></span>
+<span id="L414"><span class="lineNum">     414</span>                 :<span class="tlaGNC">      101898 : static void onewire_search_advance_bit(uint8_t id_bit, uint8_t cmp_bit) {</span></span>
+<span id="L415"><span class="lineNum">     415</span>                 :<span class="tlaGNC">      101898 :     const uint8_t byte_idx = (search_ctx.id_bit_number - 1) / ONEWIRE_BITS_PER_BYTE;</span></span>
+<span id="L416"><span class="lineNum">     416</span>                 :<span class="tlaGNC">      101898 :     const uint8_t mask = (uint8_t)(1u &lt;&lt; ((search_ctx.id_bit_number - 1) % ONEWIRE_BITS_PER_BYTE));</span></span>
 <span id="L417"><span class="lineNum">     417</span>                 :             :     uint8_t direction;</span>
 <span id="L418"><span class="lineNum">     418</span>                 :             : </span>
-<span id="L419"><span class="lineNum">     419</span>   [<span class="tlaGBC" title="Branch 0 was taken 20831 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 73963 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 20757 times"> + </span>]:<span class="tlaGNC">       94794 :     if (id_bit &amp;&amp; cmp_bit) {</span></span>
+<span id="L419"><span class="lineNum">     419</span>   [<span class="tlaGBC" title="Branch 0 was taken 23384 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 78514 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 23310 times"> + </span>]:<span class="tlaGNC">      101898 :     if (id_bit &amp;&amp; cmp_bit) {</span></span>
 <span id="L420"><span class="lineNum">     420</span>                 :             :         // No device follows this path - search tree exhausted</span>
 <span id="L421"><span class="lineNum">     421</span>                 :<span class="tlaGNC">          74 :         search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L422"><span class="lineNum">     422</span>                 :<span class="tlaGNC">          74 :         return;</span></span>
 <span id="L423"><span class="lineNum">     423</span>                 :             :     }</span>
-<span id="L424"><span class="lineNum">     424</span>         [<span class="tlaGBC" title="Branch 0 was taken 88208 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 6512 times"> + </span>]:<span class="tlaGNC">       94720 :     if (id_bit != cmp_bit) {</span></span>
+<span id="L424"><span class="lineNum">     424</span>         [<span class="tlaGBC" title="Branch 0 was taken 95238 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 6586 times"> + </span>]:<span class="tlaGNC">      101824 :     if (id_bit != cmp_bit) {</span></span>
 <span id="L425"><span class="lineNum">     425</span>                 :             :         // Single device on this path - its bit fixes the direction</span>
-<span id="L426"><span class="lineNum">     426</span>                 :<span class="tlaGNC">       88208 :         direction = id_bit;</span></span>
-<span id="L427"><span class="lineNum">     427</span>         [<span class="tlaGBC" title="Branch 0 was taken 3034 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 3478 times"> + </span>]:<span class="tlaGNC">        6512 :     } else if (search_ctx.id_bit_number &lt; search_ctx.last_discrepancy) {</span></span>
+<span id="L426"><span class="lineNum">     426</span>                 :<span class="tlaGNC">       95238 :         direction = id_bit;</span></span>
+<span id="L427"><span class="lineNum">     427</span>         [<span class="tlaGBC" title="Branch 0 was taken 3034 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 3552 times"> + </span>]:<span class="tlaGNC">        6586 :     } else if (search_ctx.id_bit_number &lt; search_ctx.last_discrepancy) {</span></span>
 <span id="L428"><span class="lineNum">     428</span>                 :             :         // Follow the previously taken path</span>
 <span id="L429"><span class="lineNum">     429</span>         [<span class="tlaGBC" title="Branch 0 was taken 222 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 2812 times"> + </span>]:<span class="tlaGNC">        3034 :         direction = (search_ctx.rom[byte_idx] &amp; mask) ? 1u : 0u;</span></span>
 <span id="L430"><span class="lineNum">     430</span>         [<span class="tlaGBC" title="Branch 0 was taken 2812 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 222 times"> + </span>]:<span class="tlaGNC">        3034 :         if (direction == 0) {</span></span>
@@ -504,148 +504,148 @@
 <span id="L433"><span class="lineNum">     433</span>                 :             :         }</span>
 <span id="L434"><span class="lineNum">     434</span>                 :             :     } else {</span>
 <span id="L435"><span class="lineNum">     435</span>                 :             :         // At the discrepancy point take the '1' branch first</span>
-<span id="L436"><span class="lineNum">     436</span>         [<span class="tlaGBC" title="Branch 0 was taken 518 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 2960 times"> + </span>]:<span class="tlaGNC">        3478 :         direction = (search_ctx.id_bit_number == search_ctx.last_discrepancy) ? 1u : 0u;</span></span>
-<span id="L437"><span class="lineNum">     437</span>         [<span class="tlaGBC" title="Branch 0 was taken 2960 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 518 times"> + </span>]:<span class="tlaGNC">        3478 :         if (direction == 0) {</span></span>
+<span id="L436"><span class="lineNum">     436</span>         [<span class="tlaGBC" title="Branch 0 was taken 555 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 2997 times"> + </span>]:<span class="tlaGNC">        3552 :         direction = (search_ctx.id_bit_number == search_ctx.last_discrepancy) ? 1u : 0u;</span></span>
+<span id="L437"><span class="lineNum">     437</span>         [<span class="tlaGBC" title="Branch 0 was taken 2997 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 555 times"> + </span>]:<span class="tlaGNC">        3552 :         if (direction == 0) {</span></span>
 <span id="L438"><span class="lineNum">     438</span>                 :             :             // Remember the last 0-branch taken at a discrepancy</span>
-<span id="L439"><span class="lineNum">     439</span>                 :<span class="tlaGNC">        2960 :             search_ctx.last_zero = search_ctx.id_bit_number;</span></span>
+<span id="L439"><span class="lineNum">     439</span>                 :<span class="tlaGNC">        2997 :             search_ctx.last_zero = search_ctx.id_bit_number;</span></span>
 <span id="L440"><span class="lineNum">     440</span>                 :             :         }</span>
 <span id="L441"><span class="lineNum">     441</span>                 :             :     }</span>
-<span id="L442"><span class="lineNum">     442</span>         [<span class="tlaGBC" title="Branch 0 was taken 21497 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 73223 times"> + </span>]:<span class="tlaGNC">       94720 :     if (direction) {</span></span>
-<span id="L443"><span class="lineNum">     443</span>                 :<span class="tlaGNC">       21497 :         search_ctx.rom[byte_idx] |= mask;</span></span>
+<span id="L442"><span class="lineNum">     442</span>         [<span class="tlaGBC" title="Branch 0 was taken 24087 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 77737 times"> + </span>]:<span class="tlaGNC">      101824 :     if (direction) {</span></span>
+<span id="L443"><span class="lineNum">     443</span>                 :<span class="tlaGNC">       24087 :         search_ctx.rom[byte_idx] |= mask;</span></span>
 <span id="L444"><span class="lineNum">     444</span>                 :             :     } else {</span>
-<span id="L445"><span class="lineNum">     445</span>                 :<span class="tlaGNC">       73223 :         search_ctx.rom[byte_idx] &amp;= (uint8_t)~mask;</span></span>
+<span id="L445"><span class="lineNum">     445</span>                 :<span class="tlaGNC">       77737 :         search_ctx.rom[byte_idx] &amp;= (uint8_t)~mask;</span></span>
 <span id="L446"><span class="lineNum">     446</span>                 :             :     }</span>
-<span id="L447"><span class="lineNum">     447</span>         [<span class="tlaGBC" title="Branch 0 was taken 93240 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1480 times"> + </span>]:<span class="tlaGNC">       94720 :     if (search_ctx.id_bit_number &lt; ONEWIRE_ROM_BITS) {</span></span>
+<span id="L447"><span class="lineNum">     447</span>         [<span class="tlaGBC" title="Branch 0 was taken 100233 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1591 times"> + </span>]:<span class="tlaGNC">      101824 :     if (search_ctx.id_bit_number &lt; ONEWIRE_ROM_BITS) {</span></span>
 <span id="L448"><span class="lineNum">     448</span>                 :             :         // Merge the direction write with the read of the next id/cmp pair.</span>
-<span id="L449"><span class="lineNum">     449</span>                 :<span class="tlaGNC">       93240 :         onewire_write_then_read(direction);</span></span>
-<span id="L450"><span class="lineNum">     450</span>                 :<span class="tlaGNC">       93240 :         search_ctx.phase = ONEWIRE_SEARCH_WRITE_READ;</span></span>
+<span id="L449"><span class="lineNum">     449</span>                 :<span class="tlaGNC">      100233 :         onewire_write_then_read(direction);</span></span>
+<span id="L450"><span class="lineNum">     450</span>                 :<span class="tlaGNC">      100233 :         search_ctx.phase = ONEWIRE_SEARCH_WRITE_READ;</span></span>
 <span id="L451"><span class="lineNum">     451</span>                 :             :     } else {</span>
-<span id="L452"><span class="lineNum">     452</span>                 :<span class="tlaGNC">        1480 :         onewire_write_bit(direction);</span></span>
-<span id="L453"><span class="lineNum">     453</span>                 :<span class="tlaGNC">        1480 :         search_ctx.phase = ONEWIRE_SEARCH_WRITE_DIR;</span></span>
+<span id="L452"><span class="lineNum">     452</span>                 :<span class="tlaGNC">        1591 :         onewire_write_bit(direction);</span></span>
+<span id="L453"><span class="lineNum">     453</span>                 :<span class="tlaGNC">        1591 :         search_ctx.phase = ONEWIRE_SEARCH_WRITE_DIR;</span></span>
 <span id="L454"><span class="lineNum">     454</span>                 :             :     }</span>
 <span id="L455"><span class="lineNum">     455</span>                 :             : }</span>
 <span id="L456"><span class="lineNum">     456</span>                 :             : </span>
-<span id="L457"><span class="lineNum">     457</span>                 :<span class="tlaGNC">        1491 : void onewire_search_start(onewire_search_sink_t sink, uint8_t max_devices,</span></span>
+<span id="L457"><span class="lineNum">     457</span>                 :<span class="tlaGNC">        1565 : void onewire_search_start(onewire_search_sink_t sink, uint8_t max_devices,</span></span>
 <span id="L458"><span class="lineNum">     458</span>                 :             :                           uint8_t command, uint8_t family) {</span>
-<span id="L459"><span class="lineNum">     459</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1454 times"> + </span>]:<span class="tlaGNC">        1491 :     if ((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_FINISHED) == 0u) {</span></span>
+<span id="L459"><span class="lineNum">     459</span>         [<span class="tlaGBC" title="Branch 0 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1528 times"> + </span>]:<span class="tlaGNC">        1565 :     if ((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_FINISHED) == 0u) {</span></span>
 <span id="L460"><span class="lineNum">     460</span>                 :<span class="tlaGNC">          37 :         return; // a search is already running</span></span>
 <span id="L461"><span class="lineNum">     461</span>                 :             :     }</span>
-<span id="L462"><span class="lineNum">     462</span>         [<span class="tlaGBC" title="Branch 0 was taken 11632 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1454 times"> + </span>]:<span class="tlaGNC">       13086 :     for (uint8_t i = 0; i &lt; ONEWIRE_ROM_BYTES; i++) {</span></span>
-<span id="L463"><span class="lineNum">     463</span>                 :<span class="tlaGNC">       11632 :         search_ctx.rom[i] = 0;</span></span>
+<span id="L462"><span class="lineNum">     462</span>         [<span class="tlaGBC" title="Branch 0 was taken 12224 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1528 times"> + </span>]:<span class="tlaGNC">       13752 :     for (uint8_t i = 0; i &lt; ONEWIRE_ROM_BYTES; i++) {</span></span>
+<span id="L463"><span class="lineNum">     463</span>                 :<span class="tlaGNC">       12224 :         search_ctx.rom[i] = 0;</span></span>
 <span id="L464"><span class="lineNum">     464</span>                 :             :     }</span>
-<span id="L465"><span class="lineNum">     465</span>                 :<span class="tlaGNC">        1454 :     search_ctx.sink = sink;</span></span>
-<span id="L466"><span class="lineNum">     466</span>                 :<span class="tlaGNC">        1454 :     search_ctx.max = max_devices;</span></span>
-<span id="L467"><span class="lineNum">     467</span>                 :<span class="tlaGNC">        1454 :     search_ctx.found = 0;</span></span>
+<span id="L465"><span class="lineNum">     465</span>                 :<span class="tlaGNC">        1528 :     search_ctx.sink = sink;</span></span>
+<span id="L466"><span class="lineNum">     466</span>                 :<span class="tlaGNC">        1528 :     search_ctx.max = max_devices;</span></span>
+<span id="L467"><span class="lineNum">     467</span>                 :<span class="tlaGNC">        1528 :     search_ctx.found = 0;</span></span>
 <span id="L468"><span class="lineNum">     468</span>                 :             :     /* Fresh search: running, previous leaf forgotten. */</span>
-<span id="L469"><span class="lineNum">     469</span>                 :<span class="tlaGNC">        1454 :     search_ctx.flags &amp;= (uint8_t)~(ONEWIRE_SEARCH_FLAG_FINISHED | ONEWIRE_SEARCH_FLAG_PREV_LEAF_VALID);</span></span>
-<span id="L470"><span class="lineNum">     470</span>                 :<span class="tlaGNC">        1454 :     search_ctx.last_discrepancy = 0;</span></span>
-<span id="L471"><span class="lineNum">     471</span>                 :<span class="tlaGNC">        1454 :     search_ctx.command = command;</span></span>
-<span id="L472"><span class="lineNum">     472</span>                 :<span class="tlaGNC">        1454 :     search_ctx.family = family;</span></span>
-<span id="L473"><span class="lineNum">     473</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1380 times"> + </span>]:<span class="tlaGNC">        1454 :     if (max_devices == 0) {</span></span>
+<span id="L469"><span class="lineNum">     469</span>                 :<span class="tlaGNC">        1528 :     search_ctx.flags &amp;= (uint8_t)~(ONEWIRE_SEARCH_FLAG_FINISHED | ONEWIRE_SEARCH_FLAG_PREV_LEAF_VALID);</span></span>
+<span id="L470"><span class="lineNum">     470</span>                 :<span class="tlaGNC">        1528 :     search_ctx.last_discrepancy = 0;</span></span>
+<span id="L471"><span class="lineNum">     471</span>                 :<span class="tlaGNC">        1528 :     search_ctx.command = command;</span></span>
+<span id="L472"><span class="lineNum">     472</span>                 :<span class="tlaGNC">        1528 :     search_ctx.family = family;</span></span>
+<span id="L473"><span class="lineNum">     473</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1454 times"> + </span>]:<span class="tlaGNC">        1528 :     if (max_devices == 0) {</span></span>
 <span id="L474"><span class="lineNum">     474</span>                 :<span class="tlaGNC">          74 :         search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L475"><span class="lineNum">     475</span>                 :<span class="tlaGNC">          74 :         return;</span></span>
 <span id="L476"><span class="lineNum">     476</span>                 :             :     }</span>
-<span id="L477"><span class="lineNum">     477</span>                 :<span class="tlaGNC">        1380 :     search_ctx.phase = ONEWIRE_SEARCH_RESET;</span></span>
-<span id="L478"><span class="lineNum">     478</span>                 :<span class="tlaGNC">        1380 :     onewire_reset(search_pair_pulse); // Schedule the first hardware operation</span></span>
+<span id="L477"><span class="lineNum">     477</span>                 :<span class="tlaGNC">        1454 :     search_ctx.phase = ONEWIRE_SEARCH_RESET;</span></span>
+<span id="L478"><span class="lineNum">     478</span>                 :<span class="tlaGNC">        1454 :     onewire_reset(search_pair_pulse); // Schedule the first hardware operation</span></span>
 <span id="L479"><span class="lineNum">     479</span>                 :             : }</span>
 <span id="L480"><span class="lineNum">     480</span>                 :             : </span>
-<span id="L481"><span class="lineNum">     481</span>                 :<span class="tlaGNC">      102083 : uint8_t onewire_search_poll(void) {</span></span>
-<span id="L482"><span class="lineNum">     482</span>         [<span class="tlaGBC" title="Branch 0 was taken 333 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 101750 times"> + </span>]:<span class="tlaGNC">      102083 :     if ((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_FINISHED) != 0u) {</span></span>
+<span id="L481"><span class="lineNum">     481</span>                 :<span class="tlaGNC">      109668 : uint8_t onewire_search_poll(void) {</span></span>
+<span id="L482"><span class="lineNum">     482</span>         [<span class="tlaGBC" title="Branch 0 was taken 333 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 109335 times"> + </span>]:<span class="tlaGNC">      109668 :     if ((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_FINISHED) != 0u) {</span></span>
 <span id="L483"><span class="lineNum">     483</span>                 :<span class="tlaGNC">         333 :         return 1;</span></span>
 <span id="L484"><span class="lineNum">     484</span>                 :             :     }</span>
 <span id="L485"><span class="lineNum">     485</span>                 :             : </span>
-<span id="L486"><span class="lineNum">     486</span>         [<span class="tlaGBC" title="Branch 0 was taken 1184 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 100566 times"> + </span>]:<span class="tlaGNC">      101750 :     if (search_ctx.phase == ONEWIRE_SEARCH_DONE) {</span></span>
+<span id="L486"><span class="lineNum">     486</span>         [<span class="tlaGBC" title="Branch 0 was taken 1258 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 108077 times"> + </span>]:<span class="tlaGNC">      109335 :     if (search_ctx.phase == ONEWIRE_SEARCH_DONE) {</span></span>
 <span id="L487"><span class="lineNum">     487</span>                 :             :         // No hardware operation is pending at the end of the search: the timer</span>
 <span id="L488"><span class="lineNum">     488</span>                 :             :         // stays idle until the owner asks for the next operation (a new search</span>
 <span id="L489"><span class="lineNum">     489</span>                 :             :         // schedules its own reset, a measurement calls ow_timer_kick()).</span>
-<span id="L490"><span class="lineNum">     490</span>                 :<span class="tlaGNC">        1184 :         search_ctx.flags |= ONEWIRE_SEARCH_FLAG_FINISHED;</span></span>
-<span id="L491"><span class="lineNum">     491</span>                 :<span class="tlaGNC">        1184 :         return 1;</span></span>
+<span id="L490"><span class="lineNum">     490</span>                 :<span class="tlaGNC">        1258 :         search_ctx.flags |= ONEWIRE_SEARCH_FLAG_FINISHED;</span></span>
+<span id="L491"><span class="lineNum">     491</span>                 :<span class="tlaGNC">        1258 :         return 1;</span></span>
 <span id="L492"><span class="lineNum">     492</span>                 :             :     }</span>
 <span id="L493"><span class="lineNum">     493</span>                 :             : </span>
 <span id="L494"><span class="lineNum">     494</span>                 :             :     // Wait for the currently scheduled hardware operation to complete.</span>
 <span id="L495"><span class="lineNum">     495</span>                 :             :     // This is a non-blocking poll, not a busy-wait.</span>
-<span id="L496"><span class="lineNum">     496</span>         [<span class="tlaGBC" title="Branch 0 was taken 1110 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 99456 times"> + </span>]:<span class="tlaGNC">      100566 :     if (!onewire_bus_done()) {</span></span>
-<span id="L497"><span class="lineNum">     497</span>                 :<span class="tlaGNC">        1110 :         return 0;</span></span>
+<span id="L496"><span class="lineNum">     496</span>         [<span class="tlaGBC" title="Branch 0 was taken 1184 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 106893 times"> + </span>]:<span class="tlaGNC">      108077 :     if (!onewire_bus_done()) {</span></span>
+<span id="L497"><span class="lineNum">     497</span>                 :<span class="tlaGNC">        1184 :         return 0;</span></span>
 <span id="L498"><span class="lineNum">     498</span>                 :             :     }</span>
 <span id="L499"><span class="lineNum">     499</span>                 :             : </span>
 <span id="L500"><span class="lineNum">     500</span>                 :             :     OW_PROFILE_WORK_BEGIN();</span>
-<span id="L501"><span class="lineNum">     501</span>   [<span class="tlaGBC" title="Branch 0 was taken 1628 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1554 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 1554 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 93240 times"> + </span> :<span class="tlaGNC">       99456 :     switch (search_ctx.phase) {</span></span>
-<span class="lineNum">        </span>       <span class="tlaGBC" title="Branch 4 was taken 1480 times"> + </span><span class="tlaUNC" title="Branch 5 was not taken"> - </span><span class="tlaUNC" title="Branch 6 was not taken"> - </span>]
-<span id="L502"><span class="lineNum">     502</span>                 :<span class="tlaGNC">        1628 :     case ONEWIRE_SEARCH_RESET:</span></span>
+<span id="L501"><span class="lineNum">     501</span>   [<span class="tlaGBC" title="Branch 0 was taken 1739 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1665 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 1665 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 100233 times"> + </span> :<span class="tlaGNC">      106893 :     switch (search_ctx.phase) {</span></span>
+<span class="lineNum">        </span>       <span class="tlaGBC" title="Branch 4 was taken 1591 times"> + </span><span class="tlaUNC" title="Branch 5 was not taken"> - </span><span class="tlaUNC" title="Branch 6 was not taken"> - </span>]
+<span id="L502"><span class="lineNum">     502</span>                 :<span class="tlaGNC">        1739 :     case ONEWIRE_SEARCH_RESET:</span></span>
 <span id="L503"><span class="lineNum">     503</span>                 :             :         // Reset completed: a presence pulse means at least one device is on</span>
 <span id="L504"><span class="lineNum">     504</span>                 :             :         // the bus, so start a new search pass with the search command</span>
 <span id="L505"><span class="lineNum">     505</span>                 :             :         // (0xF0 Search ROM / 0xEC Alarm Search). The command tables are</span>
 <span id="L506"><span class="lineNum">     506</span>                 :             :         // pre-encoded in flash; only these two protocol commands ever reach</span>
 <span id="L507"><span class="lineNum">     507</span>                 :             :         // this layer (ds18b20_search_start/alarm_search_start pass the</span>
 <span id="L508"><span class="lineNum">     508</span>                 :             :         // DS18B20_* constants, and the tests/fuzz cover both).</span>
-<span id="L509"><span class="lineNum">     509</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1554 times"> + </span>]:<span class="tlaGNC">        1628 :         if (!ow_has_presence(search_pair_pulse)) {</span></span>
+<span id="L509"><span class="lineNum">     509</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1665 times"> + </span>]:<span class="tlaGNC">        1739 :         if (!ow_has_presence(search_pair_pulse)) {</span></span>
 <span id="L510"><span class="lineNum">     510</span>                 :<span class="tlaGNC">          74 :             search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L511"><span class="lineNum">     511</span>                 :<span class="tlaGNC">          74 :             break;</span></span>
 <span id="L512"><span class="lineNum">     512</span>                 :             :         }</span>
-<span id="L513"><span class="lineNum">     513</span>         [<span class="tlaGBC" title="Branch 0 was taken 1147 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 407 times"> + </span>]:<span class="tlaGNC">        1554 :         if (search_ctx.command == ONEWIRE_SEARCH_ROM) {</span></span>
-<span id="L514"><span class="lineNum">     514</span>                 :<span class="tlaGNC">        1147 :             onewire_write_slots(search_cmd_rom, ONEWIRE_BITS_PER_BYTE);</span></span>
+<span id="L513"><span class="lineNum">     513</span>         [<span class="tlaGBC" title="Branch 0 was taken 1221 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 444 times"> + </span>]:<span class="tlaGNC">        1665 :         if (search_ctx.command == ONEWIRE_SEARCH_ROM) {</span></span>
+<span id="L514"><span class="lineNum">     514</span>                 :<span class="tlaGNC">        1221 :             onewire_write_slots(search_cmd_rom, ONEWIRE_BITS_PER_BYTE);</span></span>
 <span id="L515"><span class="lineNum">     515</span>                 :             :         } else {</span>
-<span id="L516"><span class="lineNum">     516</span>                 :<span class="tlaGNC">         407 :             onewire_write_slots(search_cmd_alarm, ONEWIRE_BITS_PER_BYTE);</span></span>
+<span id="L516"><span class="lineNum">     516</span>                 :<span class="tlaGNC">         444 :             onewire_write_slots(search_cmd_alarm, ONEWIRE_BITS_PER_BYTE);</span></span>
 <span id="L517"><span class="lineNum">     517</span>                 :             :         }</span>
-<span id="L518"><span class="lineNum">     518</span>                 :<span class="tlaGNC">        1554 :         search_ctx.phase = ONEWIRE_SEARCH_CMD;</span></span>
-<span id="L519"><span class="lineNum">     519</span>                 :<span class="tlaGNC">        1554 :         break;</span></span>
+<span id="L518"><span class="lineNum">     518</span>                 :<span class="tlaGNC">        1665 :         search_ctx.phase = ONEWIRE_SEARCH_CMD;</span></span>
+<span id="L519"><span class="lineNum">     519</span>                 :<span class="tlaGNC">        1665 :         break;</span></span>
 <span id="L520"><span class="lineNum">     520</span>                 :             : </span>
-<span id="L521"><span class="lineNum">     521</span>                 :<span class="tlaGNC">        1554 :     case ONEWIRE_SEARCH_CMD:</span></span>
+<span id="L521"><span class="lineNum">     521</span>                 :<span class="tlaGNC">        1665 :     case ONEWIRE_SEARCH_CMD:</span></span>
 <span id="L522"><span class="lineNum">     522</span>                 :             :         // Search command sent: prepare the first bit iteration and read the</span>
 <span id="L523"><span class="lineNum">     523</span>                 :             :         // id/cmp pair.</span>
-<span id="L524"><span class="lineNum">     524</span>                 :<span class="tlaGNC">        1554 :         search_ctx.id_bit_number = 1;</span></span>
-<span id="L525"><span class="lineNum">     525</span>                 :<span class="tlaGNC">        1554 :         search_ctx.last_zero = 0;</span></span>
-<span id="L526"><span class="lineNum">     526</span>                 :<span class="tlaGNC">        1554 :         onewire_read_pair(search_pair_pulse);</span></span>
-<span id="L527"><span class="lineNum">     527</span>                 :<span class="tlaGNC">        1554 :         search_ctx.phase = ONEWIRE_SEARCH_READ_PAIR;</span></span>
-<span id="L528"><span class="lineNum">     528</span>                 :<span class="tlaGNC">        1554 :         break;</span></span>
+<span id="L524"><span class="lineNum">     524</span>                 :<span class="tlaGNC">        1665 :         search_ctx.id_bit_number = 1;</span></span>
+<span id="L525"><span class="lineNum">     525</span>                 :<span class="tlaGNC">        1665 :         search_ctx.last_zero = 0;</span></span>
+<span id="L526"><span class="lineNum">     526</span>                 :<span class="tlaGNC">        1665 :         onewire_read_pair(search_pair_pulse);</span></span>
+<span id="L527"><span class="lineNum">     527</span>                 :<span class="tlaGNC">        1665 :         search_ctx.phase = ONEWIRE_SEARCH_READ_PAIR;</span></span>
+<span id="L528"><span class="lineNum">     528</span>                 :<span class="tlaGNC">        1665 :         break;</span></span>
 <span id="L529"><span class="lineNum">     529</span>                 :             : </span>
-<span id="L530"><span class="lineNum">     530</span>                 :<span class="tlaGNC">        1554 :     case ONEWIRE_SEARCH_READ_PAIR:</span></span>
+<span id="L530"><span class="lineNum">     530</span>                 :<span class="tlaGNC">        1665 :     case ONEWIRE_SEARCH_READ_PAIR:</span></span>
 <span id="L531"><span class="lineNum">     531</span>                 :             :         // First id/cmp pair decoded from the plain two-slot read.</span>
 <span id="L532"><span class="lineNum">     532</span>                 :             :         {</span>
 <span id="L533"><span class="lineNum">     533</span>                 :             :             uint8_t id_bit;</span>
 <span id="L534"><span class="lineNum">     534</span>                 :             :             uint8_t cmp_bit;</span>
-<span id="L535"><span class="lineNum">     535</span>                 :<span class="tlaGNC">        1554 :             onewire_pair_bits(search_pair_pulse, &amp;id_bit, &amp;cmp_bit);</span></span>
-<span id="L536"><span class="lineNum">     536</span>                 :<span class="tlaGNC">        1554 :             onewire_search_advance_bit(id_bit, cmp_bit);</span></span>
+<span id="L535"><span class="lineNum">     535</span>                 :<span class="tlaGNC">        1665 :             onewire_pair_bits(search_pair_pulse, &amp;id_bit, &amp;cmp_bit);</span></span>
+<span id="L536"><span class="lineNum">     536</span>                 :<span class="tlaGNC">        1665 :             onewire_search_advance_bit(id_bit, cmp_bit);</span></span>
 <span id="L537"><span class="lineNum">     537</span>                 :             :         }</span>
-<span id="L538"><span class="lineNum">     538</span>                 :<span class="tlaGNC">        1554 :         break;</span></span>
+<span id="L538"><span class="lineNum">     538</span>                 :<span class="tlaGNC">        1665 :         break;</span></span>
 <span id="L539"><span class="lineNum">     539</span>                 :             : </span>
-<span id="L540"><span class="lineNum">     540</span>                 :<span class="tlaGNC">       93240 :     case ONEWIRE_SEARCH_WRITE_READ:</span></span>
+<span id="L540"><span class="lineNum">     540</span>                 :<span class="tlaGNC">      100233 :     case ONEWIRE_SEARCH_WRITE_READ:</span></span>
 <span id="L541"><span class="lineNum">     541</span>                 :             :         // The merged operation wrote the direction for the previous bit and</span>
 <span id="L542"><span class="lineNum">     542</span>                 :             :         // captured the id/cmp pair of the current bit into search_pulse3.</span>
-<span id="L543"><span class="lineNum">     543</span>                 :<span class="tlaGNC">       93240 :         search_ctx.id_bit_number++;</span></span>
-<span id="L544"><span class="lineNum">     544</span>                 :<span class="tlaGNC">       93240 :         onewire_search_advance_bit(</span></span>
-<span id="L545"><span class="lineNum">     545</span>                 :<span class="tlaGNC">       93240 :             onewire_bit_from_pulse(search_pulse3[1]),</span></span>
-<span id="L546"><span class="lineNum">     546</span>                 :<span class="tlaGNC">       93240 :             onewire_bit_from_pulse(search_pulse3[2]));</span></span>
-<span id="L547"><span class="lineNum">     547</span>                 :<span class="tlaGNC">       93240 :         break;</span></span>
+<span id="L543"><span class="lineNum">     543</span>                 :<span class="tlaGNC">      100233 :         search_ctx.id_bit_number++;</span></span>
+<span id="L544"><span class="lineNum">     544</span>                 :<span class="tlaGNC">      100233 :         onewire_search_advance_bit(</span></span>
+<span id="L545"><span class="lineNum">     545</span>                 :<span class="tlaGNC">      100233 :             onewire_bit_from_pulse(search_pulse3[1]),</span></span>
+<span id="L546"><span class="lineNum">     546</span>                 :<span class="tlaGNC">      100233 :             onewire_bit_from_pulse(search_pulse3[2]));</span></span>
+<span id="L547"><span class="lineNum">     547</span>                 :<span class="tlaGNC">      100233 :         break;</span></span>
 <span id="L548"><span class="lineNum">     548</span>                 :             : </span>
-<span id="L549"><span class="lineNum">     549</span>                 :<span class="tlaGNC">        1480 :     case ONEWIRE_SEARCH_WRITE_DIR:</span></span>
+<span id="L549"><span class="lineNum">     549</span>                 :<span class="tlaGNC">        1591 :     case ONEWIRE_SEARCH_WRITE_DIR:</span></span>
 <span id="L550"><span class="lineNum">     550</span>                 :             :         // The final (64th) direction bit was written: the ROM is assembled.</span>
-<span id="L551"><span class="lineNum">     551</span>                 :<span class="tlaGNC">        1480 :         search_ctx.id_bit_number++;</span></span>
-<span id="L552"><span class="lineNum">     552</span>                 :<span class="tlaGNC">        1480 :         search_ctx.last_discrepancy = search_ctx.last_zero;</span></span>
-<span id="L553"><span class="lineNum">     553</span>         [<span class="tlaGBC" title="Branch 0 was taken 111 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1369 times"> + </span>]:<span class="tlaGNC">        1480 :         if (onewire_crc8(search_ctx.rom, ONEWIRE_ROM_BYTES) != 0) {</span></span>
+<span id="L551"><span class="lineNum">     551</span>                 :<span class="tlaGNC">        1591 :         search_ctx.id_bit_number++;</span></span>
+<span id="L552"><span class="lineNum">     552</span>                 :<span class="tlaGNC">        1591 :         search_ctx.last_discrepancy = search_ctx.last_zero;</span></span>
+<span id="L553"><span class="lineNum">     553</span>         [<span class="tlaGBC" title="Branch 0 was taken 111 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1480 times"> + </span>]:<span class="tlaGNC">        1591 :         if (onewire_crc8(search_ctx.rom, ONEWIRE_ROM_BYTES) != 0) {</span></span>
 <span id="L554"><span class="lineNum">     554</span>                 :<span class="tlaGNC">         111 :             search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L555"><span class="lineNum">     555</span>                 :<span class="tlaGNC">         111 :             break;</span></span>
 <span id="L556"><span class="lineNum">     556</span>                 :             :         }</span>
 <span id="L557"><span class="lineNum">     557</span>                 :             :         // The family filter decides which devices are accepted: only accepted</span>
 <span id="L558"><span class="lineNum">     558</span>                 :             :         // devices increment the found counter and reach the sink. The sink may</span>
 <span id="L559"><span class="lineNum">     559</span>                 :             :         // stop the search early with a non-zero return value.</span>
-<span id="L560"><span class="lineNum">     560</span>   [<span class="tlaGBC" title="Branch 0 was taken 1332 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 1221 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 111 times"> + </span>]:<span class="tlaGNC">        1369 :         if (search_ctx.family == 0u || search_ctx.rom[0] == search_ctx.family) {</span></span>
-<span id="L561"><span class="lineNum">     561</span>                 :<span class="tlaGNC">        1258 :             search_ctx.found++;</span></span>
+<span id="L560"><span class="lineNum">     560</span>   [<span class="tlaGBC" title="Branch 0 was taken 1443 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 37 times"> + </span><span class="tlaGBC" title="Branch 2 was taken 1332 times"> + </span><span class="tlaGBC" title="Branch 3 was taken 111 times"> + </span>]:<span class="tlaGNC">        1480 :         if (search_ctx.family == 0u || search_ctx.rom[0] == search_ctx.family) {</span></span>
+<span id="L561"><span class="lineNum">     561</span>                 :<span class="tlaGNC">        1369 :             search_ctx.found++;</span></span>
 <span id="L562"><span class="lineNum">     562</span>                 :             :             OW_PROFILE_WORK_END();</span>
-<span id="L563"><span class="lineNum">     563</span>         [<span class="tlaGBC" title="Branch 0 was taken 1258 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">        1258 :             uint8_t stop = search_ctx.sink ? search_ctx.sink(search_ctx.rom) : 0u;</span></span>
+<span id="L563"><span class="lineNum">     563</span>         [<span class="tlaGBC" title="Branch 0 was taken 1369 times"> + </span><span class="tlaUNC" title="Branch 1 was not taken"> - </span>]:<span class="tlaGNC">        1369 :             uint8_t stop = search_ctx.sink ? search_ctx.sink(search_ctx.rom) : 0u;</span></span>
 <span id="L564"><span class="lineNum">     564</span>                 :             :             OW_PROFILE_WORK_BEGIN();</span>
-<span id="L565"><span class="lineNum">     565</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1184 times"> + </span>]:<span class="tlaGNC">        1258 :             if (stop) {</span></span>
+<span id="L565"><span class="lineNum">     565</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 1295 times"> + </span>]:<span class="tlaGNC">        1369 :             if (stop) {</span></span>
 <span id="L566"><span class="lineNum">     566</span>                 :<span class="tlaGNC">          74 :                 search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L567"><span class="lineNum">     567</span>                 :<span class="tlaGNC">          74 :                 break;</span></span>
 <span id="L568"><span class="lineNum">     568</span>                 :             :             }</span>
-<span id="L569"><span class="lineNum">     569</span>         [<span class="tlaGBC" title="Branch 0 was taken 703 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 481 times"> + </span>]:<span class="tlaGNC">        1184 :             if (search_ctx.found &gt;= search_ctx.max) {</span></span>
+<span id="L569"><span class="lineNum">     569</span>         [<span class="tlaGBC" title="Branch 0 was taken 703 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 592 times"> + </span>]:<span class="tlaGNC">        1295 :             if (search_ctx.found &gt;= search_ctx.max) {</span></span>
 <span id="L570"><span class="lineNum">     570</span>                 :<span class="tlaGNC">         703 :                 search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L571"><span class="lineNum">     571</span>                 :<span class="tlaGNC">         703 :                 break;</span></span>
 <span id="L572"><span class="lineNum">     572</span>                 :             :             }</span>
 <span id="L573"><span class="lineNum">     573</span>                 :             :         }</span>
-<span id="L574"><span class="lineNum">     574</span>         [<span class="tlaGBC" title="Branch 0 was taken 74 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 518 times"> + </span>]:<span class="tlaGNC">         592 :         if (search_ctx.last_discrepancy == 0) {</span></span>
-<span id="L575"><span class="lineNum">     575</span>                 :<span class="tlaGNC">          74 :             search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
-<span id="L576"><span class="lineNum">     576</span>                 :<span class="tlaGNC">          74 :             break;</span></span>
+<span id="L574"><span class="lineNum">     574</span>         [<span class="tlaGBC" title="Branch 0 was taken 148 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 555 times"> + </span>]:<span class="tlaGNC">         703 :         if (search_ctx.last_discrepancy == 0) {</span></span>
+<span id="L575"><span class="lineNum">     575</span>                 :<span class="tlaGNC">         148 :             search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
+<span id="L576"><span class="lineNum">     576</span>                 :<span class="tlaGNC">         148 :             break;</span></span>
 <span id="L577"><span class="lineNum">     577</span>                 :             :         }</span>
 <span id="L578"><span class="lineNum">     578</span>                 :             :         // Another device may exist - run another search pass. On a real bus</span>
 <span id="L579"><span class="lineNum">     579</span>                 :             :         // every walk lands on a leaf the search has not visited before, so a</span>
@@ -653,16 +653,16 @@
 <span id="L581"><span class="lineNum">     581</span>                 :             :         // progress (a CRC-valid ROM rejected by the family filter, or a</span>
 <span id="L582"><span class="lineNum">     582</span>                 :             :         // hostile/broken slave answering the same profile twice). Terminate</span>
 <span id="L583"><span class="lineNum">     583</span>                 :             :         // instead of walking the same subtree forever.</span>
-<span id="L584"><span class="lineNum">     584</span>         [<span class="tlaGBC" title="Branch 0 was taken 333 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 185 times"> + </span>]:<span class="tlaGNC">         518 :         if ((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_PREV_LEAF_VALID) != 0u &amp;&amp;</span></span>
+<span id="L584"><span class="lineNum">     584</span>         [<span class="tlaGBC" title="Branch 0 was taken 333 times"> + </span><span class="tlaGBC" title="Branch 1 was taken 222 times"> + </span>]:<span class="tlaGNC">         555 :         if ((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_PREV_LEAF_VALID) != 0u &amp;&amp;</span></span>
 <span id="L585"><span class="lineNum">     585</span>         [<span class="tlaUNC" title="Branch 0 was not taken"> - </span><span class="tlaGBC" title="Branch 1 was taken 333 times"> + </span>]:<span class="tlaGNC">         333 :             memcmp(search_ctx.prev_leaf, search_ctx.rom, ONEWIRE_ROM_BYTES) == 0) {</span></span>
 <span id="L586"><span class="lineNum">     586</span>                 :<span class="tlaUNC">           0 :             search_ctx.phase = ONEWIRE_SEARCH_DONE;</span></span>
 <span id="L587"><span class="lineNum">     587</span>                 :<span class="tlaUNC">           0 :             break;</span></span>
 <span id="L588"><span class="lineNum">     588</span>                 :             :         }</span>
-<span id="L589"><span class="lineNum">     589</span>                 :<span class="tlaGNC">         518 :         memcpy(search_ctx.prev_leaf, search_ctx.rom, ONEWIRE_ROM_BYTES);</span></span>
-<span id="L590"><span class="lineNum">     590</span>                 :<span class="tlaGNC">         518 :         search_ctx.flags |= ONEWIRE_SEARCH_FLAG_PREV_LEAF_VALID;</span></span>
-<span id="L591"><span class="lineNum">     591</span>                 :<span class="tlaGNC">         518 :         onewire_reset(search_pair_pulse);</span></span>
-<span id="L592"><span class="lineNum">     592</span>                 :<span class="tlaGNC">         518 :         search_ctx.phase = ONEWIRE_SEARCH_RESET;</span></span>
-<span id="L593"><span class="lineNum">     593</span>                 :<span class="tlaGNC">         518 :         break;</span></span>
+<span id="L589"><span class="lineNum">     589</span>                 :<span class="tlaGNC">         555 :         memcpy(search_ctx.prev_leaf, search_ctx.rom, ONEWIRE_ROM_BYTES);</span></span>
+<span id="L590"><span class="lineNum">     590</span>                 :<span class="tlaGNC">         555 :         search_ctx.flags |= ONEWIRE_SEARCH_FLAG_PREV_LEAF_VALID;</span></span>
+<span id="L591"><span class="lineNum">     591</span>                 :<span class="tlaGNC">         555 :         onewire_reset(search_pair_pulse);</span></span>
+<span id="L592"><span class="lineNum">     592</span>                 :<span class="tlaGNC">         555 :         search_ctx.phase = ONEWIRE_SEARCH_RESET;</span></span>
+<span id="L593"><span class="lineNum">     593</span>                 :<span class="tlaGNC">         555 :         break;</span></span>
 <span id="L594"><span class="lineNum">     594</span>                 :             : </span>
 <span id="L595"><span class="lineNum">     595</span>                 :<span class="tlaUNC">           0 :     case ONEWIRE_SEARCH_DONE:</span></span>
 <span id="L596"><span class="lineNum">     596</span>                 :             :         // DONE is handled before the switch (see above); keep as a</span>
@@ -674,12 +674,12 @@
 <span id="L602"><span class="lineNum">     602</span>                 :             :     }</span>
 <span id="L603"><span class="lineNum">     603</span>                 :             : </span>
 <span id="L604"><span class="lineNum">     604</span>                 :             :     OW_PROFILE_WORK_END();</span>
-<span id="L605"><span class="lineNum">     605</span>                 :<span class="tlaGNC">       99456 :     return 0;</span></span>
+<span id="L605"><span class="lineNum">     605</span>                 :<span class="tlaGNC">      106893 :     return 0;</span></span>
 <span id="L606"><span class="lineNum">     606</span>                 :             : }</span>
 <span id="L607"><span class="lineNum">     607</span>                 :             : </span>
-<span id="L608"><span class="lineNum">     608</span>                 :<span class="tlaGNC">        1332 : uint8_t onewire_search_count(void) { return search_ctx.found; }</span></span>
+<span id="L608"><span class="lineNum">     608</span>                 :<span class="tlaGNC">        1369 : uint8_t onewire_search_count(void) { return search_ctx.found; }</span></span>
 <span id="L609"><span class="lineNum">     609</span>                 :             : </span>
-<span id="L610"><span class="lineNum">     610</span>                 :<span class="tlaGNC">       17364 : uint8_t onewire_search_active(void) { return (uint8_t)((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_FINISHED) == 0u); }</span></span>
+<span id="L610"><span class="lineNum">     610</span>                 :<span class="tlaGNC">       18178 : uint8_t onewire_search_active(void) { return (uint8_t)((search_ctx.flags &amp; ONEWIRE_SEARCH_FLAG_FINISHED) == 0u); }</span></span>
 <span id="L611"><span class="lineNum">     611</span>                 :             : </span>
 <span id="L612"><span class="lineNum">     612</span>                 :             : /** @} */</span>
         </pre>
