@@ -90,7 +90,7 @@
   build). Do not mix a family macro with a part macro. When vendoring `inc/` +
   `src/`, also supply the CMSIS core/device headers, `system_<family>xx.c`, the
   GCC startup file and your linker script — see
-  [Vendored copy](building.md#3-vendored-copy-ow_add_librarycmake).
+  [Vendored copy](building.md#3-vendored-copy--ow_add_librarycmake).
 
 ### Link fails with undefined references after enabling LTO
 
@@ -107,8 +107,10 @@
 - **Fix:** keep one bus owner at a time. Finish and retire the operation with its
   own `*_poll()` before another driver starts, and never poll two concurrently —
   `9_multi` shows the explicit owner state machine. Once activity has started, a
-  clean new driver lifecycle requires an MCU reset. `ds18b20_start_measure()` and
-  every `*_start()` are ignored while the bus is busy.
+  clean new driver lifecycle requires an MCU reset. Each driver ignores or
+  rejects a new start while its own operation or a search is in flight; it does
+  not detect another driver already owning the bus, so application-level
+  serialisation is required.
 
 ### DS2413 PIO reads return 0xFF or writes fail
 
@@ -121,7 +123,8 @@
   - On a parasite-powered DS2413 keep `-DOW_PARASITE_POWER=1`; the driver still
     issues its own 1 ms strong pull-up prime before each operation.
   - Finish any other driver operation first; the bus is single-owner.
-  - The driver retries a bad reply three times. A pin that is externally driven
+  - One operation makes up to three attempts (the initial one plus two retries),
+  covering both a missing presence and a bad reply. A pin that is externally driven
     reads back the actual level, not the commanded latch.
 
 ### Parasite-powered sensors read 85.0 °C or 127.9 °C, or conversions fail

@@ -424,9 +424,9 @@ void ds18b20_set_parasite(uint8_t parasite);
  *       present) the flag is left untouched. Call once after ds18b20_init()
  *       before the first conversion. On a mixed bus (externally powered
  *       devices alongside parasite-powered ones) the open-drain answer is a
- *       wired-AND: any externally powered device masks the parasite report,
- *       so run the detection per-device in MATCH-ROM addressing mode for
- *       heterogeneous wiring.
+ *       wired-AND: any parasite-powered device pulls the shared answer to 0
+ *       (parasite), masking external-power replies, so run the detection
+ *       per-device in MATCH-ROM addressing mode for heterogeneous wiring.
  */
 void ds18b20_detect_parasite(void);
 

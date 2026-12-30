@@ -45,7 +45,7 @@ from it, so a 25 MHz board reaches the F401's 84 MHz cap with M=25/N=168, an
 M=8/N=360. Part files carry a default for the board they are named after —
 `chips/f401xc.mk` says 25 MHz for the WeAct F401 Black Pill — and `HSE_MHZ=N`
 overrides it. The default is 8 MHz elsewhere except H7 (25 MHz, the WeAct
-Studio STM32H7XX crystal). A wrong value is not a compile error: the PLL simply
+Studio STM32H7XX crystal) and U5 (25 MHz, the bare U585 bench crystal). A wrong value is not a compile error: the PLL simply
 never locks, so the HSE, PLL and (on the F446) over-drive waits are bounded and
 `app_init()` reports the failure over the console and stops rather than running
 on a clock its timings were not compiled for.
@@ -118,7 +118,7 @@ The system clock is one such optional setting. `OW_SYSCLK_MHZ` fixes the
 TIM1 prescaler that generates the 1-Wire timing at compile time. The Make and
 CMake builds pass it for the part being built
 (`-DOW_SYSCLK_MHZ=$(CHIP_SYSCLK_MHZ)` from `chips/<part>.mk`: 48 on
-STM32F0, 72 on STM32F1, 72 on STM32F3, 64 on STM32G0, 170 on STM32G4, 80 on
+STM32F0, 72 on STM32F1, 72 on STM32F3, 216 on STM32F7, 64 on STM32G0, 170 on STM32G4, 80 on
 STM32L4, 144 on STM32C5, 64 on STM32H5, 160 on STM32U5, 240 on STM32H7, and
 on F4 the part's own clock: 168 on F407, 84 on F401, 180 on F446), and the
 examples enable that clock in their `app_init()`. If your firmware runs the
@@ -211,13 +211,14 @@ format differs.
 > F1 uses PC13 active-low; F3 uses PE8 **active-high** (LED4 blue on the
 > F3-DISCOVERY); F4 uses PD12 **active-high** (LD4 green on the F4DISCOVERY),
 > or PB2 active-high with `-DOW_F4_LED_PB2` (the WeAct F446RET6's B2 LED —
-> PC13 is that board's user button, not an LED); G4 uses PA8 active-high
+> PC13 is that board's user button, not an LED); F7 uses PB0 **active-high**
+> (LD1 green on the NUCLEO-F767ZI); G4 uses PA8 active-high
 > (WeAct G474 Long blue LED — PC13 there is the user button too); L4 uses PA5
 > **active-high** (green LD2 on the NUCLEO-L476RG); C5 uses PE2 **active-low**
 > (WeAct C5 Core Board); H5 uses PC13 **active-low** (WeAct H503 blue LED); U5
 > uses PC13 **active-low** (bench adapter); H7
 > uses PE3 **active-high** (WeAct H743 blue LED). On F0/G0/G4/L4 the same logic
-> targets `GPIOA` instead of `GPIOC`; C5 and H7 target `GPIOE` (PE2 and PE3).
+> targets `GPIOA` instead of `GPIOC`; C5 and H7 target `GPIOE` (PE2 and PE3); F7 targets `GPIOB` (PB0).
 
 ```c
 // Busy indicator — e.g. LED toggling during measurement

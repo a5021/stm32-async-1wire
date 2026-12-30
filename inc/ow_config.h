@@ -168,8 +168,9 @@
  *
  * 0 = the reset class (the shipped default), 3 = the highest class. The
  * encoding is per DMA IP and private to the engine (`DMA_CCR_PL` on the
- * classic DMA1 channels, `DMA_SxCR_PL` on the F4/H7 streams, `DMA_CCR_PRIO`
- * on the H5/C5/U5 GPDMA/LPDMA channels), so a build only ever passes a level.
+ * classic DMA1 channels, `DMA_SxCR_PL` on the F4/F7/H7 streams,
+ * `DMA_CCR_PRIO` on the H5/C5/U5 GPDMA/LPDMA channels), so a build only ever
+ * passes a level.
  *
  * Raise it when the application runs its own DMA above the driver's: on the
  * benches a level-5 load starved the default class on F446 (8/16 MHz) and

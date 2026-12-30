@@ -67,7 +67,8 @@
 │       ├── STM32H743VI_FLASH.ld  # Linker script, STM32H743VI (2MB flash / 512KB AXI SRAM1)
 │       └── project-h743vi.jdebug  # SEGGER Ozone project (STM32H743VI, SWD; no J-Flash: ST-Link flow)
 ├── config/                # Build settings shared by both build systems
-│   └── optim.mk            # Optimisation profiles + the no-LTO family list
+│   ├── optim.mk            # Optimisation profiles + the no-LTO family list
+│   └── cmsis_pins.mk       # Pinned CMSIS refs and pin settings
 ├── chips/                  # Per-part identity; every file defines the same schema
 │   ├── f103xb.mk           # STM32F103xB, 72MHz HSE+PLL default
 │   ├── f030x6.mk           # STM32F030x6, 48MHz HSI/2+PLL default
@@ -126,7 +127,7 @@
 │   ├── 8_ds2431/main.c     # DS2431: one EEPROM write cycle, then a repeating search
 │   └── 9_multi/main.c      # Peak/low logger: DS18B20 + DS2431 + DS2413 blink
 ├── tests/                  # Host test suite (no hardware required)
-│   ├── mock/               # Behavioural TIM1/DMA model + register mocks
+│   ├── mock/               # Behavioural TIM1/DMA model + virtual 1-Wire slave + register mocks
 │   │                       # (+ optional WFE sleep hook, -DMOCK_WFE_HOOK)
 │   ├── fuzz/               # libFuzzer harnesses (ASAN/UBSAN, 15 harnesses)
 │   ├── test/               # Unity-based test cases
@@ -135,6 +136,7 @@
 │   ├── hil/                # Hardware-in-the-loop harness (needs a bench)
 │   ├── ci/                 # CI helper scripts (apt/pip installers)
 │   ├── check_chips.sh      # Part-matrix check (make test-chips)
+│   ├── check_family_sync.sh  # Family tables/lists cover every OW_KNOWN_TARGETS entry
 │   ├── check_mock_headers.sh  # Mocks vs real CMSIS macros (make test-mocks)
 │   ├── check_ram_budget.sh    # Library .bss ceilings (make test-ram)
 │   ├── check_library_manifest.sh  # library.json vs the PIO consumer

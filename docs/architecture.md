@@ -374,8 +374,7 @@ Explicit-start behavior
   transaction leaves the bus idle.
 
 - IDLE (state 0)
-  - The driver is parked here. A pending UIF (raised by `ds18b20_start_measure()`) falls through into START, which turns the busy indicator **on** and arms the bus reset. The data union is not touched here: `capture[]`, `pulse[]` and `scratchpad[]` are three views of one union, and decoding must consume `pulse[]` before writing `scratchpad[]`.
-  - Set state=1.
+  - The driver is parked here; `ds18b20_poll()` only consumes a stale UIF and returns. `ds18b20_start_measure()` sets state to START and raises the kick UIF; the next poll enters START, turns the busy indicator **on** and arms the bus reset. The data union is not touched here: `capture[]`, `pulse[]` and `scratchpad[]` are three views of one union, and decoding must consume `pulse[]` before writing `scratchpad[]`.
 
 - START (state 1)
   - LED on. Run reset_bus():
@@ -411,10 +410,10 @@ Explicit-start behavior
     - Else: report NO_SENSOR; set state=0 (parked until the next ds18b20_start_measure()).
 
 - READ (state 6)
-  - On UIF: read_data() schedules 72 slots (RCR=71; ARR=70 µs). CH3 emits ~5 µs active-low kick at each slot start and then releases; CH4 captures sensor pulse timing; DMA fills ctx.pulse[72]. Set state=7.
+  - On UIF: read_data() schedules 72 slots (RCR=71; ARR is `OW_PORT_SLOT_ARR`, 70 µs at the default STANDARD timing). CH3 emits ~5 µs active-low kick at each slot start and then releases; CH4 captures sensor pulse timing; DMA fills ctx.pulse[72]. Set state=7.
 
 - DECODE (state 7)
-  - On UIF: decode_scratchpad() from ctx.pulse[] into ctx.scratchpad[], LED off; reject an all-0xFF frame from an absent addressed device (`NO_SENSOR`), verify the reserved scratchpad bytes (byte 5 = 0xFF, byte 7 = 0x10), then verify CRC; report temperature or CRC_FAIL; set state=0 (parked until the next ds18b20_start_measure()).
+  - On UIF: decode_scratchpad() from ctx.pulse[] into ctx.scratchpad[], LED off; reject an all-0xFF frame from an absent addressed device (`NO_SENSOR`), verify the reserved scratchpad bytes (byte 5 = 0xFF, byte 7 = 0x10), then verify CRC; report temperature or CRC_FAIL; then scan_finish_or_next() sets CONTINUE for the next scan-mode device or IDLE after the last one (single-device mode returns to IDLE).
 
 ## RTOS Integration
 

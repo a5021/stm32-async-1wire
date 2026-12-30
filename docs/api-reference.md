@@ -44,8 +44,9 @@ application (see `app.c`). This function does NOT start a measurement.
 ```c
 void ds18b20_start_measure(void);
 ```
-Request exactly one measurement cycle (broadcast `Convert T` + scratchpad read)
-on the currently selected device, or on every discovered device in scan mode.
+Request exactly one measurement cycle (`Convert T` + scratchpad read) on the
+currently selected device (Match ROM when `ds18b20_select()` is active), or
+on every discovered device in scan mode (broadcast Skip ROM).
 The result is reported through `ds18b20_complete()`. When the cycle finishes the
 driver parks at IDLE and waits for the next request — it never starts a cycle on
 its own, so the measurement cadence, retries and idle intervals are entirely the
@@ -149,8 +150,8 @@ hold `slots + 1` entries, the last one equal to `ONEWIRE_RELEASE_PULSE` — the
 hardware bus-release sentinel, not an extra slot (a single-slot write uses a
 separate path and reads only entry 0). `onewire_encode_byte()` is declared in
 `inc/onewire.h`; the `ow_pulse_t` type is defined in `inc/ow_board.h` (included
-by `onewire.h`). It is 8 bits wide on F0/F1/F3/G0/G4/L4/C5/H5 and 16 bits on
-F4/F7/H7.
+by `onewire.h`). It is 8 bits wide on F0/F1/F3/G0/G4/L4/C5/H5/U5 and 16 bits
+on F4/F7/H7.
 
 Two startup checks guard the two silent mismatches between the archive and the
 application. `onewire_config_token()` reports the `OW_CONFIG_TOKEN` the
@@ -160,7 +161,8 @@ library was compiled with — compare it with the application's own
 `OW_SYSCLK_MHZ` and `OW_TIM1_MHZ`) and refuse to run on a mismatch. `onewire_clock_ok()`
 compares a runtime MHz reading (e.g. `SystemCoreClock / 1000000u`) against the
 clock the port timing was built for; a return of 0 means the runtime clock does
-not match the build, so every 1-Wire slot is scaled.
+not match the build, so every 1-Wire slot is scaled. Without `OW_SYSCLK_MHZ`
+(the `SystemCoreClock` auto-path) it only rejects a zero/uninitialised reading.
 
 #### Timing
 
@@ -333,9 +335,9 @@ uint8_t  ds18b20_last_command_ok(void);
    answer straight into the driver state — after
   `ds18b20_detect_parasite_poll()` returns 1 (check `ds18b20_last_command_ok()`)
   the wiring is configured and `ds18b20_parasite_mode()` reports it. On a mixed
-  bus the open-drain answer is a wired-AND: any externally powered device masks
-  the parasite report, so detect per-device in Match ROM addressing mode for
-  heterogeneous wiring.
+  bus the open-drain answer is a wired-AND: any parasite-powered device pulls
+  the shared answer to 0 (parasite), masking external-power replies, so detect
+  per-device in Match ROM addressing mode for heterogeneous wiring.
 - `ds18b20_set_parasite(1)` enables parasite-power support (default 0 —
   external VDD wiring, no pin mode changes). The strong pull-up is harmless
   for externally powered devices, so a mixed bus works with the flag set —
@@ -447,7 +449,7 @@ The example applications accept a compile-time flag to run over parasite
 wiring out of the box:
 
 ```bash
-make APP=1_basic EXT="-DOW_PARASITE_POWER=1"        # all seven DS18B20 examples gate ds18b20_set_parasite(1) on it
+make APP=1_basic EXT="-DOW_PARASITE_POWER=1"        # all nine DS18B20 examples (0-7, 9) gate ds18b20_set_parasite(1) on it
 ```
 
 ### Signal Statistics Module (`ow_stats`)
@@ -703,10 +705,11 @@ Write Scratchpad (0x0F) fills the 8-byte page-aligned block, Read Scratchpad
 payload that was written, and Copy Scratchpad (0x55) programs the EEPROM page,
 its poll honouring the t_PROG hold-off and then checking the device's completion
 pattern. `ds2431_read_scratchpad()` requires a buffer of
-`DS2431_SCRATCH_FRAME` bytes (11: TA1/TA2/ES plus eight data bytes); it returns
-`(E[2:0] - T[2:0] + 1)` data bytes after the header (the driver clocks the
-maximum reply, verifies the CRC over what was sent and zeroes the unused tail),
-and rejects a set PF flag — a short Write Scratchpad, one that does
+`DS2431_SCRATCH_FRAME` bytes (11: TA1/TA2/ES plus eight data bytes) and returns
+`1`/`0` for accepted/rejected; the device returns `(E[2:0] - T[2:0] + 1)` data
+bytes after the header in `buf` (the driver clocks the maximum reply, verifies
+the CRC over what was sent and zeroes the unused tail), and rejects a set PF
+flag — a short Write Scratchpad, one that does
 not fill the whole block, makes the device flag the scratchpad invalid and
 refuse the later copy, so both the read-back and the Copy report failure. The
 full cycle — Read Memory → Write Scratchpad → Read Scratchpad → Copy Scratchpad
@@ -752,9 +755,10 @@ uint8_t ds2413_last_reply(void);
   acknowledge; `ds2413_last_reply()` exposes the raw byte for diagnostics.
 
 Every operation primes the parasite-powered device with a 1 ms strong pull-up,
-then runs reset → presence → command → reply. A failed reply is retried up to
-three times (the same count as the Linux `w1_ds2413` driver); the whole sequence
-stays non-blocking. `examples/9_multi` searches for the DS2413 and alternates
+then runs reset → presence → command → reply. One operation makes up to three
+attempts (the initial one plus two retries; the same count as the Linux
+`w1_ds2413` driver), covering both a missing presence and a bad reply; the whole
+sequence stays non-blocking. `examples/9_multi` searches for the DS2413 and alternates
 PIOA/PIOB every 500 ms while it waits between measurement cycles.
 
 ### Multi-Device Application (`9_multi`)
@@ -766,8 +770,8 @@ They cannot be polled at the same time, so the application owns one explicit
 bus-owner state machine and hands the bus over in a fixed order:
 
 1. DS18B20 search, which fills the driver's scan-mode device table;
-2. a second full-family search to locate the DS2431 (the search engine runs one
-   family filter per pass);
+2. a second unfiltered (`family=0`) search whose sink sorts devices by family
+   code to locate the DS2431 and DS2413;
 3. a boot read of the four EEPROM blocks into RAM — the EEPROM is only written
    again when a record actually changes;
 4. measurement rounds: one broadcast `Convert T` for every sensor, each result
@@ -779,13 +783,15 @@ bus-owner state machine and hands the bus over in a fixed order:
    500 ms and are read back.
 
 Records are 8-byte, self-validating blocks (magic, version, flags, update
-counter, whole degrees, tenths, sensor index, CRC-8) at EEPROM addresses 16..47,
-and the sensor's ROM block is written before the record that refers to it — a
-power loss cannot leave a record pointing at a ROM that is not there. The
+counter, whole degrees, tenths, sensor index, CRC-8) at EEPROM addresses 16..31,
+with the sensor ROM blocks at 32..47; a ROM block is written before the record
+that refers to it — a power loss cannot leave a record pointing at a ROM that is
+not there. The
 records only move in one direction (the peak grows, the low falls), so after
-warm-up writes are rare. Build with `make APP=9_multi`; `PEAK_RESET=1` ignores
-the stored records at boot and forces the write path, while `CLEAR_RECORDS=1`
-erases the four record/ROM blocks before a fresh capture and then stops.
+warm-up writes are rare. Build with `make APP=9_multi`; add
+`EXT="-DPEAK_RESET=1"` to ignore the stored records at boot and force the write
+path, or `EXT="-DCLEAR_RECORDS=1"` to erase the four record/ROM blocks before a
+fresh capture and then stop.
 
 ## Performance
 
@@ -794,11 +800,11 @@ erases the four record/ROM blocks before a fresh capture and then stops.
   resolution, see `ds18b20_set_resolution()`)
 - Measurement cadence: **application-defined**. The driver measures one cycle per
   `ds18b20_start_measure()` and then parks, so it has no inter-measurement
-  interval of its own; the examples pace themselves (5 s, see
-  `MEASURE_PERIOD_MS` in `examples/*/main.c` — except `6_statistics`, which runs
-  with no time base at all and paces itself with the conversion time — and
-  `app_time_init()` in the
-  shared app layer)
+  interval of its own; most examples pace themselves with `MEASURE_PERIOD_MS`
+  (5 s): `6_statistics` has no time base and paces itself with the conversion
+  time, `0_dma_pressure` is a diagnostic loop, `8_ds2431` repeats its search
+  every 1 s (`IDENTIFY_INTERVAL_MS`), and `9_multi` runs rounds every 2 s
+  (`CYCLE_PERIOD_MS`); `app_time_init()` in the shared app layer owns the clock.
 - Precision: 0.1°C reported (API tenths; the sensor step at 12-bit is
   0.0625°C — coarser steps at lower resolutions)
 - Accuracy: ±0.5°C (typical)
@@ -841,8 +847,8 @@ Whole-image ceilings on the binding part (STM32F030x6, 16 KB flash / 4 KB RAM):
 | --- | ---: | ---: |
 | `0_dma_pressure` | 2556 B | 1484 B |
 | `6_statistics` | 6004 B | 1788 B |
-| `8_ds2431` | 5700 B | 768 B |
-| `9_multi` | 11880 B | 1456 B |
+| `8_ds2431` | 5800 B | 768 B |
+| `9_multi` | 11936 B | 1456 B |
 
 `6_statistics` owns the largest `.bss` (1024 B UART ring + ~304 B stats state);
 `9_multi` owns the largest `.text` (DS18B20 + DS2431 + DS2413 in one image,

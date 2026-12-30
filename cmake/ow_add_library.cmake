@@ -5,7 +5,7 @@
 # For projects that copy the library's inc/ and src/ into their own tree (see
 # the vendored-copy path in docs/building.md, or start from
 # templates/standalone-consumer/) and drive the build with CMake. It creates a
-# static library target compiling the five driver sources and attaches the
+# static library target compiling the six driver sources and attaches the
 # include directory, the target/clock/feature defines and the family's -mcpu
 # flags, so a consumer writes:
 #

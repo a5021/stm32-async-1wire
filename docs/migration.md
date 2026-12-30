@@ -50,7 +50,7 @@ headers); `-Iinc` still suffices.
 ### `onewire_start_timer()` and `onewire_kick()` are gone
 
 These were the driver's calls into the engine, not bus primitives, and are now
-private as `ow_glue_start_timer()` and `ow_glue_kick()` in `src/ow_glue.h`.
+private as `ow_start_wait()` and `ow_timer_kick()` in `src/ow_glue.h`.
 Application code must not schedule a timed wait or kick the state machine; the
 bundled slave drivers (DS18B20, DS2431, DS2413) own that sequence.
 

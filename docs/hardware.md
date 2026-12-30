@@ -223,8 +223,8 @@ class 1/2 runs cover 33 of the 36 cells: the 8 MHz level 3-5 cells already
 fail at guard 100, so the sweep stops before guard 1. Equal class does not lose
 to the lower channel numbers here, so 3 is the smallest class that works. The
 library default remains PRIO 0; `OW_DMA_PRIO=3` is the build knob that raises
-both channels (the same knob selects `DMA_SxCR_PL` on F4/H7 and `DMA_CCR_PL` on
-the classic DMA1 backends).
+both channels (the same knob selects `DMA_SxCR_PL` on F4/F7/H7 and `DMA_CCR_PL`
+on the classic DMA1 backends).
 Build with `make OW_MCU=STM32H503xx`.
 
 ### STM32U585CIU6 (bare UFQFPN48)

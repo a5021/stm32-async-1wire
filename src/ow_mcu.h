@@ -38,14 +38,14 @@
  * public knob OW_DMA_PRIO raises both.  The class sits in a different field
  * per DMA IP, so each backend adds its own encoding to the CR/CCR word
  * (defined in src/ow_port.h once the CMSIS header is in scope, then referenced
- * by the F4/H7/H5/C5/U5 sections below):
+ * by the F4/F7/H7/H5/C5/U5 sections below):
  *   classic DMA1 channels  DMA_CCR_PL    bits 12..13  OW_PORT_DMA_CCR_PL
- *   F4/H7 streams          DMA_SxCR_PL   bits 16..17  OW_PORT_DMA_PL
+ *   F4/F7/H7 streams       DMA_SxCR_PL   bits 16..17  OW_PORT_DMA_PL
  *   H5/C5/U5 GPDMA/LPDMA   DMA_CCR_PRIO  bits 22..23  OW_PORT_GPDMA_PRIO_BITS
  *
  * The OW_PORT_* names above are engine vocabulary (private, per
  * docs/migration.md); the user-facing value is OW_DMA_PRIO only. On classic
- * DMA and F4/H7 streams an equal-class load is still resolved by the
+ * DMA and F4/F7/H7 streams an equal-class load is still resolved by the
  * channel/stream index, so the knob does not replace the guard + 1 us rule.
  * GPDMA/LPDMA arbitration is IP-specific; see ow_config.h for the measured
  * H5/U5 behaviour. */

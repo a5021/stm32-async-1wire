@@ -35,7 +35,7 @@ The repository has ten example applications. Pick one with `APP`.
 
 ### Captures
 
-Each example below has a logic-analyzer capture committed under
+Each example except `1_basic` has a logic-analyzer capture committed under
 `docs/examples/captures/`. The links open one window in the browser viewer
 (STM32F030x6 bench, parasite-powered bus on PA10/D0, 4 MS/s). `1_basic` has no
 capture because it needs a single sensor; the reference bench has several, so
@@ -142,8 +142,9 @@ the multi-drop bench. See [2_device_search](#2_device_search).
 Runs Search ROM at startup, then measures each sensor individually with Match
 ROM: one `Convert T` per device, no broadcast conversion, in round-robin order.
 A separator line marks each full round. With one sensor it behaves like
-`1_basic`, but with ROM addressing. With N sensors a round costs
-`N × conversion`. Supports `-DOW_PARASITE_POWER=1`; the strong pull-up is
+`1_basic`, but with ROM addressing. With N sensors a full round costs
+`N × (conversion + MEASURE_PERIOD_MS)` — each result is followed by the 5 s
+application pause. Supports `-DOW_PARASITE_POWER=1`; the strong pull-up is
 handled per conversion.
 Capture: [open in the viewer](https://a5021.github.io/stm32-async-1wire/viewer/?src=./../examples/captures/2_device_search.sr&chan=0&speed=standard).
 CPU cost: [measured driver work](cpu-profile.md).
@@ -242,10 +243,10 @@ A new record is written as Write Scratchpad → Read Scratchpad (echo + data
 verify) → Copy Scratchpad → Read Memory. The sensor's ROM block is written
 before the record that refers to it, so a power cut cannot leave a record
 pointing at a missing ROM. Records are self-validating 8-byte blocks (magic,
-version, flags, counter, temperature, sensor index, CRC-8); `PEAK_RESET=1`
-ignores stored records at boot. `CLEAR_RECORDS=1` erases the four record/ROM
-blocks (0xFF) before the normal boot and then stops, so the next normal image
-starts from a clean EEPROM. Every stage is a `poll()` loop paced by
+version, flags, counter, temperature, sensor index, CRC-8); build with
+`EXT="-DPEAK_RESET=1"` to ignore stored records at boot. Build with
+`EXT="-DCLEAR_RECORDS=1"` to erase the four record/ROM blocks (0xFF) before the
+normal boot and then stop, so the next normal image starts from a clean EEPROM. Every stage is a `poll()` loop paced by
 `app_millis()`; there are no software delays, blocking waits or interrupts.
 Capture: [1-Wire bus](https://a5021.github.io/stm32-async-1wire/viewer/?src=./../examples/captures/9_multi.sr&chan=0&speed=standard),
 [PIOA (D2, raw pulse view)](https://a5021.github.io/stm32-async-1wire/viewer/?src=./../examples/captures/9_multi.sr&chan=2&raw=1),
@@ -257,7 +258,7 @@ there.
 ### Common notes
 
 - All examples call `app_init()` from `examples/app/app.h` to set the system
-  clock, USART1 TX and the busy LED.
+  clock, console TX (USART1, or USART3 PD8 on F7) and the busy LED.
 - `make jprogram` / `make program` flash the example selected by `APP`.
 - Two build knobs have no dedicated example. `-DOW_DRIVE_ACTIVE=1` switches
   master-only write slots to push-pull (experimental; covered by the

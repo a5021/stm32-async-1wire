@@ -1365,7 +1365,7 @@ $(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf | $(BUILD_DIR)
 	$(BIN) $< $@
 
 # --- Library-only target ------------------------------------------------------
-# Builds just the five driver sources into a static archive, using the same
+# Builds just the six driver sources into a static archive, using the same
 # flags (CPU core, device macro, clock, includes, optimization) as the
 # firmware build. A downstream project links this archive into its own
 # firmware and supplies its own CMSIS headers, startup file, linker script

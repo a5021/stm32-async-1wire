@@ -11,6 +11,7 @@
   - [Common Targets](#common-targets)
   - [Flash](#flash)
   - [Testing](#testing)
+  - [Virtual 1-Wire slave model](#virtual-1-wire-slave-model)
   - [Does the suite actually notice a broken DMA contract?](#does-the-suite-actually-notice-a-broken-dma-contract)
   - [Hardware-in-the-Loop (HIL)](#hardware-in-the-loop-hil)
   - [Integration: five ways to use the library](#integration-five-ways-to-use-the-library)
@@ -109,7 +110,7 @@ reference into `docs/api/` (gitignored), run `doxygen Doxyfile`.
 | `make debug` | Build with debug symbols |
 | `make test` | Build and run host tests (PC toolchain) |
 | `make test-all-families` | Run the plain host suite once per backend in `OW_HOST_TEST_TARGETS` (f0/f1/f3/f4/f7/g0/g4/l4/c5/h5/u5/h7), the local equivalent of the CI family matrix; twelve families, all host-modeled |
-| `make check` | Pre-push gate: formatting, ShellCheck, `cppcheck`, version declarations, the public-API snapshot, the HIL parsers, the Search ROM trace decoder, the example captures and the published stress report; needs no compiler or ARM toolchain |
+| `make check` | Pre-push gate: formatting, ShellCheck, `cppcheck`, version declarations, the public-API snapshot, the HIL parsers, the Search ROM trace decoder, the example captures and the published stress report; needs no compiler or ARM toolchain (the `cppcheck` step needs the CMSIS headers fetched by `make deps-all`) |
 | `make check-shell` | Check the repository shell scripts with ShellCheck at warning level (needs `shellcheck`) |
 | `make test-stress-report` | Regenerate the stress report from `docs/stress/results.json`, compare it with the committed page, and decode every linked capture (no hardware) |
 | `make test-search-trace` | Check the Search ROM wire decoder on synthetic full and truncated traces (no hardware) |
@@ -175,7 +176,7 @@ Optional build flags (append via `EXT="..."` or `OW_DRIVE_ACTIVE=1`):
 |------|--------|
 | `OW_DRIVE_ACTIVE=1` | Enable the optional active-drive write path (`-DOW_DRIVE_ACTIVE=1`): during master-only write slots the bus pin is temporarily switched to push-pull (see [Bus Electrical Model](architecture.md#bus-electrical-model)). The default remains open-drain. |
 | `TIMING=SLOW` | Apply a compile-time timing preset (default `STANDARD`; also `FAST`/`SLOW`/`ROBUST`/`CUSTOM`). Expands into `-DONEWIRE_ONE_PULSE=... -DONEWIRE_ZERO_PULSE=... -DONEWIRE_GUARD_BAND=... -DONEWIRE_SHORT_PULSE_MAX=...` for that preset. Override any single value with `EXT="-DONEWIRE_GUARD_BAND=100"`. See [Configuration → Timing](api-reference.md#timing-1). |
-| `EXT="-DOW_PARASITE_POWER=1"` | Parasite-powered bus: raises the default guard band from 5 µs to 100 µs and builds every DS18B20 example (1-7) with `ds18b20_set_parasite(1)` — the strong-pull-up window is engaged at runtime per conversion. See [`6_statistics`](examples.md#6_statistics). |
+| `EXT="-DOW_PARASITE_POWER=1"` | Parasite-powered bus: raises the default guard band from 5 µs to 100 µs and builds every DS18B20 example (0-7 and 9) with `ds18b20_set_parasite(1)` — the strong-pull-up window is engaged at runtime per conversion. See [`6_statistics`](examples.md#6_statistics). |
 | `EXT="-DOW_LOW_POWER=1"` | Enable the opt-in low-power path: the TIM1 update **interrupt source** (UIE) is enabled only to generate a pending event that wakes `WFE()` via `SEVONPEND`, so the **driver** sleeps during long 1-Wire stages (> 1 ms) while the hardware completes the transaction. The sleep sits inside `ds18b20_poll()`, so no application call site changes. No ISR is installed and `NVIC_EnableIRQ` is never called. Without this define the poll path is the standard non-blocking one. |
 
 ### Flash
@@ -543,8 +544,8 @@ before the run writes anything and ignores `docs/stress`: a run's own output
 does not make the source tree look modified.
 
 The board is auto-detected (`STM32F103xB` reference bench, the `STM32F030x6`
-TSSOP20 board, the `STM32F446xx`/`STM32H503xx`/`STM32H743xx` WeAct boards, the
-`STM32U585xx` U5 bench, or the `STM32L476xx` NUCLEO); pin it
+TSSOP20 board, the `STM32F446xx`/`STM32F767xx`/`STM32H503xx`/`STM32H743xx`
+WeAct/NUCLEO boards, the `STM32U585xx` U5 bench, or the `STM32L476xx` NUCLEO); pin it
 with `HIL_MCU=` - a mismatch against the attached target
 fails rather than flashing the wrong part. The H503 and F446 profiles wire
 PA11 to D1 and the F030 wires PA2: the DMA-pressure harness builds with
@@ -811,7 +812,7 @@ CMake 3.20; the library's own build stays at 3.14.
 ```text
 your-project/
 ├── inc/     <- copy of stm32-async-1wire/inc/
-└── src/     <- onewire.c, ds18b20.c, ds2431.c, ds2431_txn.c, ow_stats.c
+└── src/     <- onewire.c, ds18b20.c, ds2431.c, ds2431_txn.c, ds2413.c, ow_stats.c
 ```
 
 ```cmake
@@ -824,7 +825,7 @@ ow_add_library(stm32_async_1wire
 target_link_libraries(your_app PRIVATE stm32_async_1wire)
 ```
 
-It creates a static library from the five driver sources, adds `inc/` and your
+It creates a static library from the six driver sources, adds `inc/` and your
 CMSIS include directories, and attaches the device macro, the clock define, the
 feature defines (`PARASITE`, `LOW_POWER`, `ACTIVE_DRIVE`, `STATS`) and the
 family's `-mcpu`/`-mthumb` — all `PUBLIC`, so your own sources compile against
@@ -855,7 +856,7 @@ already provides the `stm32_async_1wire` target with CMSIS managed.
 
 #### 4. Plain Make / `make lib`
 
-If you build with plain GCC/make (no CMake), use `make lib` to compile just the five driver sources into a static archive:
+If you build with plain GCC/make (no CMake), use `make lib` to compile just the six driver sources into a static archive:
 
 ```bash
 make OW_MCU=STM32H503xx lib
@@ -1075,7 +1076,7 @@ make OW_DRIVE_ACTIVE=1        # → -DOW_DRIVE_ACTIVE=1
 `OW_DMA_PRIO` (0..3, default 0) is declared in `inc/ow_config.h` like every
 other tunable; only its *encoding* is private, because it depends on the DMA
 IP: `DMA_CCR_PL` on the classic DMA1 channels (F0/F1/F3/G0/G4/L4),
-`DMA_SxCR_PL` on the F4/H7 streams and `DMA_CCR_PRIO` on the H5/C5
+`DMA_SxCR_PL` on the F4/F7/H7 streams and `DMA_CCR_PRIO` on the H5/C5/U5
 GPDMA/LPDMA channels. 0 is the reset class every release has shipped; raise it
 when the application runs its own DMA above the driver's, so the 1-Wire feed
 and capture are not starved by a lower-ranked burst. It changes no timing
@@ -1088,9 +1089,9 @@ make EXT="-DOW_DMA_PRIO=3"
 The measured minimum is not the same on every part: with the load at `PL 0`
 the F446 is clean from class **1**, while the H503 load at `PRIO 3` needs class
 **3** (1 and 2 stay below it, so the default-guard failures remain). So raise
-the class above the load's, not blindly to 3. On the H5/C5 GPDMA the classes
+the class above the load's, not blindly to 3. On the H5/C5/U5 GPDMA the classes
 are not evenly spaced either: only `PRIO 3` is a fixed higher class, while
-`PRIO 0/1/2` share a weighted round-robin (RM0492, GPDMA channel arbitration),
+`PRIO 0/1/2` share a weighted round-robin (RM0492/RM0456, GPDMA channel arbitration),
 so a class-1 or class-2 feed cannot outrank a `PRIO 3` load by definition.
 
 The cost to the load is measured on the F446: with the level-4 load in place,
@@ -1145,16 +1146,17 @@ tasks are available via **Ctrl+Shift+P** → "Tasks: Run Task":
 3. Press **F5** — Cortex-Debug will build the firmware in debug mode,
    flash it, run to `main()`, and halt.
 
-The SVD file for the selected family is downloaded by `make download-deps`
-and loaded automatically for peripheral register views in the debug
-sidebar where an SVD is available (F0/F1/F3/F4/F7/G0/G4/L4/C5/U5; there is no
-upstream SVD for H503 or H743 yet). Standalone SEGGER Ozone users can open `port/<mcu>/project.jdebug`
-from any backend directory; the project resolves its SVD and ELF paths
-relative to its own location. The F3 directory holds
-`project-f303vc.jdebug` for the F303VC; the F4 directory holds one project per
-part — `project.jdebug` for the F407VGT6 default, `project-f401cc.jdebug` for
-the F401CC and `project-f446re.jdebug` for the F446, since each part has its own device name
-and SVD.
+The SVD files for the families with a VSCode debug configuration (F0/F1/F3/F4/G0)
+are downloaded by `make download-deps` and loaded automatically for peripheral
+register views in the debug sidebar (there is no upstream SVD for H503 or H743
+yet; the F7/G4/L4/C5/U5 SVDs are downloaded too, but need `svdFile` in a custom
+launch configuration). Standalone SEGGER Ozone users can open the `<part>`
+project in `port/<family>/`; the project resolves its SVD and ELF paths relative
+to its own location. F0, F1, G0, G4 and F4's F407 default use `project.jdebug`;
+the other parts use `project-<part>.jdebug` (`project-f303vc.jdebug`,
+`project-f767zi.jdebug`, `project-l476rg.jdebug`, `project-c552ce.jdebug`,
+`project-h503cb.jdebug`, `project-u585ci.jdebug`, `project-h743vi.jdebug`, and
+`project-f401cc.jdebug`/`project-f446re.jdebug` in the F4 directory).
 
 **J-Link:** Connect a SEGGER J-Link debugger via SWD.  
 **ST-Link:** Connect an ST-Link programmer (built into most Blue Pill

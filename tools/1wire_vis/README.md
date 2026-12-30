@@ -36,7 +36,8 @@ tree or CRC marks. The page hides the 1-Wire controls, search/protocol/
 transcript panels and footer, and changes its title to **Pulse viewer**. For
 example, the 9_multi PIO pins are
 `index.html?src=../examples/captures/9_multi.sr&chan=2&raw=1` (PIOA) and
-`chan=3&raw=1` (PIOB).
+`chan=3&raw=1` (PIOB). That path is for the published `/viewer/` site; from a
+local checkout use `../../docs/examples/captures/9_multi.sr`.
 
 **Bus speed** is next to the channel selector. `Auto` looks at the longest
 reset low pulse: standard (≥300 µs) or overdrive (~48–80 µs); explicit
@@ -51,7 +52,7 @@ embedded sample behind *Samples → Bundled 9_Multi capture*; it predates the
 DS2413 and therefore has no PIO channels. The published
 `../examples/captures/9_multi.sr` is the later F446 run that adds the DS2413
 (on channels 2/3 with `raw=1`). The F030 excerpt is the first boot after
-reflashing with `PEAK_RESET=1`, which forces both the EEPROM read and the write
+reflashing with `EXT="-DPEAK_RESET=1"`, which forces both the EEPROM read and the write
 chains. It holds:
 
 - T1–T8 and T9–T16: two Search ROM scans, 8 passes each; both enumerate all

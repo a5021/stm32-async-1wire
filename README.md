@@ -96,8 +96,9 @@ bus operation in the same firmware image — each calls `onewire_init()`, which
 re-applies the same idle timer/DMA/pin configuration — and `examples/9_multi`
 does exactly that and then hands the bus back and forth between the drivers
 through one explicit owner state machine. The DS2431 example filters the shared
-bus search by family code (`DS2431_FAMILY_CODE`, `0x2D`), the DS2413 search by
-`0x3A`, while the DS18B20 driver's own search filters on `0x28`. Slaves without a
+bus search by family code (`DS2431_FAMILY_CODE`, `0x2D`), while the DS18B20
+driver's own search filters on `0x28`; `9_multi` uses one unfiltered search and
+sorts the found devices by family code in its sink. Slaves without a
 driver here (DS2408, ...) can be driven by including `"onewire.h"` and building
 on the bus primitives.
 
@@ -122,8 +123,8 @@ on the bus primitives.
   [DS2431 EEPROM Driver](docs/api-reference.md#ds2431-eeprom-driver) and `examples/8_ds2431`.
 - DS2413 Dual-Channel Switch Driver: `inc/ds2413.h` + `src/ds2413.c` — PIO
   Access Read (`0xF5`) and Write (`0x5A`) as non-blocking polled operations, with
-  Match/Skip ROM, reply/ack validation, a 1 ms parasite prime and three
-  retries. `examples/9_multi` blinks PIOA/PIOB while it waits between
+  Match/Skip ROM, reply/ack validation, a 1 ms parasite prime and up to three
+  attempts (two retries). `examples/9_multi` blinks PIOA/PIOB while it waits between
   measurement rounds — see
   [DS2413 Driver](docs/api-reference.md#ds2413-dual-channel-switch-driver).
 - Multi-Device Application (`9_multi`): a peak/low temperature logger that runs
