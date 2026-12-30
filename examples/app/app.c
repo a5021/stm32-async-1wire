@@ -2088,6 +2088,13 @@ void ds18b20_busy(unsigned action) {
     } else {
         GPIOC->BSRR = GPIO_BSRR_BS13;
     }
+#elif defined(OW_FAMILY_F7)
+    /* PB0, active-high: LD1 green on the NUCLEO-F767ZI. */
+    if (action) {
+        GPIOB->BSRR = GPIO_BSRR_BS0;
+    } else {
+        GPIOB->BSRR = GPIO_BSRR_BR0;
+    }
 #elif defined(OW_FAMILY_H7)
     /* PE3, active-high (source): the WeAct Studio STM32H7XX board lights the
      * LED on pin HIGH (bench-confirmed: active-low drove it inverted - on
