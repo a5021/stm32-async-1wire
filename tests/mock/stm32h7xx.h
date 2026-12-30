@@ -315,7 +315,7 @@ extern DBGMCU_TypeDef mock_dbgmcu;
 #define DMA_LIFCR_CTCIF3 0x00800000u
 /* Legacy F1-style aliases: the target-agnostic hw_model and the register-level
  * tests name the same H7 bits through these spellings (DIR maps to the low bit
- * of the two-bit F4/H7 direction field). */
+ * of the two-bit F4/F7/H7 direction field). */
 #define DMA_CCR_EN DMA_SxCR_EN
 #define DMA_CCR_DIR DMA_SxCR_DIR_0
 #define DMA_CCR_MINC DMA_SxCR_MINC

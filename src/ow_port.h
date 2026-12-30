@@ -447,7 +447,7 @@ __STATIC_FORCEINLINE uint32_t ow_port_ic4f_mask_from_hz(uint32_t hz) {
 #endif
 /* Classic DMA1 channels (F0/F1/F3/G0/G4/L4), used by the CR defaults below. */
 #define OW_PORT_DMA_CCR_PL ((OW_DMA_PRIO) << DMA_CCR_PL_Pos)
-/* F4/H7 streams (PL in the stream CR word). */
+/* F4/F7/H7 streams (PL in the stream CR word). */
 #define OW_PORT_DMA_PL ((OW_DMA_PRIO) << DMA_SxCR_PL_Pos)
 /* H5/C5/U5 GPDMA/LPDMA (PRIO in the channel CCR word). */
 #define OW_PORT_GPDMA_PRIO_BITS ((OW_DMA_PRIO) << DMA_CCR_PRIO_Pos)
